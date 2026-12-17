@@ -67,6 +67,117 @@ curl http://127.0.0.1:8000/products
 curl http://127.0.0.1:8000/products/1
 ```
 
+## Database schema
+
+The SQLAlchemy models live in `app/models/`. The diagram below renders on GitHub and in most Markdown viewers.
+
+```mermaid
+erDiagram
+    users ||--o{ sessions : has
+    users ||--o{ wishlists : saves
+    users ||--o| carts : owns
+    users ||--o{ email_jobs : triggers
+    carts ||--o{ cart_items : contains
+    products ||--o{ wishlists : "appears in"
+    products ||--o{ cart_items : "appears in"
+
+    users {
+        int id PK
+        string email UK
+        string password_hash
+        datetime created_at
+    }
+    sessions {
+        int id PK
+        int user_id FK
+        string token_hash UK
+        datetime expires_at
+        datetime revoked_at "nullable"
+    }
+    products {
+        int id PK
+        string name
+        text description "nullable"
+        string category "nullable"
+        int price "minor units, >= 0"
+        int stock ">= 0"
+        string image_url "nullable"
+        datetime created_at
+    }
+    wishlists {
+        int id PK
+        int user_id FK "unique with product_id"
+        int product_id FK "unique with user_id"
+        datetime created_at
+    }
+    carts {
+        int id PK
+        int user_id FK, UK
+        datetime updated_at
+    }
+    cart_items {
+        int id PK
+        int cart_id FK "unique with product_id"
+        int product_id FK "unique with cart_id"
+        int quantity "> 0"
+    }
+    email_jobs {
+        int id PK
+        int user_id FK
+        string recipient
+        string status "pending, sent, failed"
+        int attempts
+        text error "nullable"
+        datetime next_attempt_at "nullable"
+        datetime created_at
+    }
+```
+
+### Migrations (Alembic)
+
+Schema changes are managed with [Alembic](https://alembic.sqlalchemy.org/). `migrations/env.py` reads `DATABASE_URL` from the environment / `.env` and compares the database against the models in `app/models/`. Run these from `backend/`:
+
+```bash
+# Apply all migrations (creates the tables)
+alembic upgrade head
+
+# After changing a model: generate a migration, then review the file in migrations/versions/
+alembic revision --autogenerate -m "describe the change"
+
+# Check that models and migrations agree (exits non-zero if a migration is missing)
+alembic check
+
+# Roll back the last migration / show the current revision / print the SQL without running it
+alembic downgrade -1
+alembic current
+alembic upgrade head --sql
+```
+
+New models must be imported in `app/models/__init__.py`, or autogenerate will not see them. Always read the generated migration before applying it. Autogenerate can miss renames, which show up as a drop plus an add.
+
+A `shopflow.db` created by the legacy `main.py` has an incompatible `products` table, so `alembic upgrade head` fails on it. Delete it first (`rm shopflow.db`) or point `DATABASE_URL` at a new file.
+
+### Constraints
+
+| Table        | Constraint                                          |
+| ------------ | --------------------------------------------------- |
+| `users`      | `email` is unique                                   |
+| `sessions`   | `token_hash` is unique (store a hash, never the raw token) |
+| `wishlists`  | `(user_id, product_id)` is unique                   |
+| `carts`      | `user_id` is unique, so each user has one cart      |
+| `cart_items` | `(cart_id, product_id)` is unique; `quantity > 0`   |
+| `products`   | `price >= 0` and `stock >= 0`                       |
+
+### Delete behavior
+
+- Deleting a **user** removes their sessions, wishlist entries, cart (and its items) and email jobs.
+- Deleting a **cart** removes its items.
+- Deleting a **product** removes it from wishlists and carts.
+
+SQLite only enforces foreign keys when `PRAGMA foreign_keys=ON` is set on each connection. `app/core/database.py` does this.
+
+Cart totals are not stored. Compute them from current product prices.
+
 ## Project structure
 
 ```
@@ -85,9 +196,25 @@ Stop the server and delete the database file. It is recreated, empty, on the nex
 rm shopflow.db
 ```
 
-## Configuration
+## Environment variables
 
-The database location is set at the top of `main.py`:
+Configuration for the `app/` package is read from environment variables, with `.env` as a local fallback (see `app/core/config.py`). Real environment variables win over `.env`.
+
+```bash
+cp .env.example .env
+```
+
+| Variable       | Required | Default       | Description                                                       |
+| -------------- | -------- | ------------- | ----------------------------------------------------------------- |
+| `DATABASE_URL` | yes      | none          | SQLAlchemy URL, e.g. `sqlite:///./shopflow.db` or a PostgreSQL URL |
+| `APP_ENV`      | no       | `development` | `development`, `test` or `production`                             |
+| `DEBUG`        | no       | `false`       | Log SQL statements when `true`                                    |
+
+The app refuses to start if `DATABASE_URL` is missing. `.env` is gitignored; commit only `.env.example`.
+
+## Configuration (legacy `main.py`)
+
+The old single-file app does not read `.env`. Its database location is set at the top of `main.py`:
 
 ```python
 engine = create_engine("sqlite:///./shopflow.db", ...)

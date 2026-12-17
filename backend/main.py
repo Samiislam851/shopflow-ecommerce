@@ -44,7 +44,9 @@ app = FastAPI(title="ShopFlow", lifespan=lifespan)
 def get_db():
     with SessionLocal() as db:
         yield db
-
+@app.get("/health")
+def healthCheck():
+    return "working properly "
 
 @app.get("/products", response_model=list[ProductOut])
 def list_products(db: Session = Depends(get_db)):
