@@ -24,7 +24,7 @@ class Product(Base):
     name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text, default=None)
     category: Mapped[str | None] = mapped_column(String(100), index=True, default=None)
-    # Integer minor units (e.g. cents) to avoid float rounding errors.
+    # Whole taka (BDT), no decimals.
     price: Mapped[int]
     stock: Mapped[int] = mapped_column(default=0)
     image_url: Mapped[str | None] = mapped_column(String(2048), default=None)

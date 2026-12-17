@@ -99,7 +99,7 @@ erDiagram
         string name
         text description "nullable"
         string category "nullable"
-        int price "minor units, >= 0"
+        int price "whole taka, >= 0"
         int stock ">= 0"
         string image_url "nullable"
         datetime created_at
@@ -177,6 +177,24 @@ A `shopflow.db` created by the legacy `main.py` has an incompatible `products` t
 SQLite only enforces foreign keys when `PRAGMA foreign_keys=ON` is set on each connection. `app/core/database.py` does this.
 
 Cart totals are not stored. Compute them from current product prices.
+
+## Seed data
+
+Sample electronics products (71, in 4 categories) live in `seeds/data/electronics_products.json`. Run the migrations first, then, from `backend/`:
+
+```bash
+python -m seeds.run
+```
+
+It skips products whose name already exists, so it is safe to run again. Prices are whole taka (BDT), floored, with no poisha. Stock is a placeholder (25). `image_url` links to images hosted on rokomari.com.
+
+```
+seeds/
+├── data/
+│   └── electronics_products.json   # seed data, one file per dataset
+├── products.py                     # seed_products(db): loads the JSON, inserts new rows
+└── run.py                          # entry point: python -m seeds.run
+```
 
 ## Project structure
 

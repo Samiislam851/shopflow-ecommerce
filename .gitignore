@@ -68,6 +68,7 @@ dist/
 
 # Testing
 coverage/
+requirements.md
 
 # Deployment
 .vercel
@@ -75,3 +76,4 @@ coverage/
 # ---------- Logs ----------
 *.log
 logs/
+
