@@ -4,7 +4,7 @@ A minimal REST API built with [FastAPI](https://fastapi.tiangolo.com/) and SQLit
 
 ## Requirements
 
-- Python 3.10 or newer
+- Python 3.11 or newer
 - pip
 
 ## Setup
@@ -23,49 +23,25 @@ source .venv/bin/activate          # macOS / Linux
 pip install -r requirements.txt
 ```
 
+## First-time setup
+
+After installing dependencies (above), from `backend/`:
+
+```bash
+cp .env.example .env        # then adjust values, see "Environment variables"
+alembic upgrade head        # create the tables
+python -m seeds.run         # optional: load sample products
+```
+
 ## Run
 
 ```bash
-uvicorn main:app --reload
+uvicorn app.main:app --reload
 ```
 
-The server starts at <http://127.0.0.1:8000>. The `--reload` flag restarts it automatically when you edit code; drop it for non-development use.
+The server starts at <http://127.0.0.1:8000>. `--reload` restarts it when you edit code; drop it outside development. Run it from `backend/` so the relative SQLite path in `DATABASE_URL` resolves there.
 
-On first start the SQLite database file `shopflow.db` is created in the current directory, along with the `products` table. Run the command from the `backend` directory so the file ends up there.
-
-To use a different port: `uvicorn main:app --reload --port 9000`.
-
-## API docs
-
-FastAPI generates interactive docs automatically:
-
-- Swagger UI: <http://127.0.0.1:8000/docs>
-- ReDoc: <http://127.0.0.1:8000/redoc>
-
-## Endpoints
-
-| Method | Path                    | Description          | Success |
-| ------ | ----------------------- | -------------------- | ------- |
-| GET    | `/products`             | List all products    | 200     |
-| POST   | `/products`             | Create a product     | 201     |
-| GET    | `/products/{id}`        | Get a product by ID  | 200     |
-
-A missing product returns `404`.
-
-### Example requests
-
-```bash
-# Create a product
-curl -X POST http://127.0.0.1:8000/products \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Mug", "price": 9.5}'
-
-# List products
-curl http://127.0.0.1:8000/products
-
-# Get one product
-curl http://127.0.0.1:8000/products/1
-```
+Interactive API docs: <http://127.0.0.1:8000/docs> (Swagger UI) and <http://127.0.0.1:8000/redoc>.
 
 ## Database schema
 
@@ -155,7 +131,7 @@ alembic upgrade head --sql
 
 New models must be imported in `app/models/__init__.py`, or autogenerate will not see them. Always read the generated migration before applying it. Autogenerate can miss renames, which show up as a drop plus an add.
 
-A `shopflow.db` created by the legacy `main.py` has an incompatible `products` table, so `alembic upgrade head` fails on it. Delete it first (`rm shopflow.db`) or point `DATABASE_URL` at a new file.
+A `shopflow.db` created by the old single-file app (since removed) has an incompatible `products` table, so `alembic upgrade head` fails on it. Delete it first (`rm shopflow.db`) or point `DATABASE_URL` at a new file.
 
 ### Constraints
 
@@ -178,20 +154,170 @@ SQLite only enforces foreign keys when `PRAGMA foreign_keys=ON` is set on each c
 
 Cart totals are not stored. Compute them from current product prices.
 
+## Products API
+
+Read-only. All routes are under `/api/v1` and need no authentication.
+
+| Method | Path                          | Description                                  |
+| ------ | ----------------------------- | -------------------------------------------- |
+| GET    | `/api/v1/products`            | Search, filter, sort and paginate products   |
+| GET    | `/api/v1/products/categories` | Distinct category names, sorted A to Z       |
+| GET    | `/api/v1/products/{id}`       | One product, or 404 if it does not exist     |
+
+### List products
+
+`GET /api/v1/products`. Every parameter is optional.
+
+| Param       | Default  | Rules                                                                              |
+| ----------- | -------- | ---------------------------------------------------------------------------------- |
+| `q`         | none     | Max 100 characters. Case-insensitive match on name or description. Leading and trailing spaces are ignored; `%` and `_` match literally |
+| `category`  | none     | Exact match, as returned by `/categories`                                          |
+| `min_price` | none     | Whole taka, 0 to 2147483647, inclusive                                             |
+| `max_price` | none     | Whole taka, 0 to 2147483647, inclusive. Must not be less than `min_price`          |
+| `in_stock`  | `false`  | `true` returns only products with `stock > 0`. `false` applies no filter           |
+| `sort`      | `newest` | `newest`, `price_asc`, `price_desc` or `name_asc`                                  |
+| `page`      | `1`      | 1 to 2147483647. A page past the end returns an empty `items` list, not an error   |
+| `page_size` | `12`     | 1 to 50                                                                            |
+
+Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages never repeat or skip a product.
+
+**Price filter.** Send `min_price` and/or `max_price`, in whole taka. Each is optional on its own. The API has no price-bounds endpoint, so the UI should use two plain number inputs ("Min" and "Max") instead of a slider. The seeded catalog ranges from 44 to 17900.
+
+**Response**
+
+```json
+{
+  "items": [
+    {
+      "id": 56,
+      "name": "Mini Portable Fan Y09",
+      "description": "Mini Portable Fan Y09 by Non-Brand.",
+      "category": "Fan & Ventilator",
+      "price": 399,
+      "stock": 25,
+      "image_url": "https://rokbucket.rokomari.io/...",
+      "created_at": "2026-12-17T19:03:02.602945"
+    }
+  ],
+  "total": 4,
+  "page": 1,
+  "page_size": 2,
+  "total_pages": 2
+}
+```
+
+`total` counts all matches across pages. `total_pages` is `0` when nothing matches. `description`, `category` and `image_url` can be `null` for incomplete products, so the UI should handle that. `price` is whole taka.
+
+### Categories
+
+`GET /api/v1/products/categories` returns a JSON array of strings. Products with no category are not included.
+
+```json
+["Camera and Accessories", "Computer Accessories", "Fan & Ventilator", "Security Essentials"]
+```
+
+### Get one product
+
+`GET /api/v1/products/{id}` returns a single product object (same fields as an item above).
+
+### Errors
+
+| Status | When                                                      | Body                                        |
+| ------ | --------------------------------------------------------- | ------------------------------------------- |
+| 404    | `/products/{id}` for an id that does not exist            | `{"detail": "Product not found"}`           |
+| 422    | Any invalid query parameter, or an `{id}` that is not an integer from 1 to 2147483647 | `{"detail": [{"loc": [...], "msg": "..."}]}` |
+
+For example `?sort=bad&page_size=99` returns 422 with one entry per bad parameter, and `?min_price=900&max_price=100` returns 422 with "min_price must not be greater than max_price".
+
+### How search works
+
+`q` is a plain substring search, run in the database:
+
+```sql
+WHERE (lower(name) LIKE '%' || lower(:q) || '%' ESCAPE '/')
+   OR (lower(description) LIKE '%' || lower(:q) || '%' ESCAPE '/')
+```
+
+1. **Validate.** `ProductQuery` trims spaces and rejects text longer than 100 characters (422). A blank `q` means no search.
+2. **Match.** A product matches when `q` appears anywhere in its name or its description, ignoring case. `%`, `_` and `/` in the user's text are escaped, so `q=50%` looks for the literal text `50%` and never acts as a wildcard.
+3. **Combine.** The other filters (`category`, `min_price`, `max_price`, `in_stock`) are added with AND. `total` is counted on this filtered set, before pagination.
+4. **Order and page.** The sort is applied (ties broken by `id`), then `LIMIT page_size OFFSET (page - 1) * page_size`.
+
+Limits to know about:
+- It matches the whole text as one phrase, not word by word. `q=mini fan` finds "Mini Fan X" but not "Mini Portable Fan". There is no ranking, typo tolerance or stemming.
+- A search with a leading `%` cannot use an index, so every search scans the table. That is fine for a catalog of this size.
+- SQLite's `lower()` only folds ASCII letters, so case-insensitivity does not extend to accented capitals.
+
+### Example requests
+
+```bash
+# First page, default sort
+curl "http://127.0.0.1:8000/api/v1/products"
+
+# Search "fan" between 300 and 700 taka, in stock only, cheapest first, 2 per page
+curl "http://127.0.0.1:8000/api/v1/products?q=fan&min_price=300&max_price=700&in_stock=true&sort=price_asc&page_size=2"
+
+# One category, second page
+curl "http://127.0.0.1:8000/api/v1/products?category=Fan%20%26%20Ventilator&page=2"
+
+# Categories, then one product
+curl "http://127.0.0.1:8000/api/v1/products/categories"
+curl "http://127.0.0.1:8000/api/v1/products/1"
+```
+
+### How it is built
+
+`api/v1/products.py` (routes) calls `services/product_service.py`, which calls `repositories/product_repository.py`. Each layer receives the next one through `Depends` in `api/dependencies.py`. Query parameters are validated by `ProductQuery` in `schemas/product.py`, so invalid input never reaches the service. Only the repository writes SQL.
+
+## Requirements coverage
+
+How the backend covers `requirements.md`. "Frontend" means the API supports it but the work is in the UI, which is not built yet.
+
+| Requirement | Covered by | Status |
+| --- | --- | --- |
+| Browse products | `GET /api/v1/products` | Covered |
+| Search by name or description | `q` on the list endpoint | Covered |
+| Filter by category | `category`; the options come from `GET /api/v1/products/categories` | Covered |
+| Filter by price | `min_price`, `max_price` (whole taka) | Covered |
+| Filter by availability | `in_stock=true` | Covered, but see the seed note below |
+| Sort | `sort` = `newest`, `price_asc`, `price_desc`, `name_asc` | Covered |
+| Navigate results | `page`, `page_size`, and `total`, `total_pages` in the response | Covered |
+| View product details | `GET /api/v1/products/{id}` | Covered |
+| Missing or incomplete product data | `description`, `category`, `image_url` are nullable in the response; the UI must show a fallback | Covered (API), frontend |
+| Constrain queries, validate input | `ProductQuery`: max lengths, numeric bounds, sort whitelist, `page_size` max 50; invalid input returns 422 | Covered |
+| Loading, empty, error and retry states | An empty result is `items: []` with `total: 0`; errors return 404 or 422 with a JSON body | Frontend |
+| Overlapping search requests | Product endpoints are read-only and stateless, so repeating or overlapping them is safe; the UI must ignore stale responses | Frontend |
+| Seed a varied catalog that demonstrates filters and several pages | 131 products, 7 categories, prices 44 to 17900, 11 pages at the default size. The 60 newest products have varied stock (5 sold out), so `in_stock` makes a visible difference | Covered |
+| Cart: add, remove, quantities, costs | No cart API. The cart lives in the browser and the UI computes costs from each product's `price` | Frontend |
+| Accounts, sessions, hashing, duplicate registration | Not built | Not built |
+| Wishlist (private, no duplicates) | Not built | Not built |
+| Welcome email, Gmail provider, fake provider | Not built | Not built |
+| One Docker Compose command | Not built | Not built |
+| Tests for products | `tests/api/test_products.py` and `tests/unit/test_product_service.py` | Covered |
+| Tests for accounts, wishlist, email, frontend | Not built | Not built |
+
+## Tests
+
+```bash
+python -m pytest
+```
+
+Tests use an in-memory SQLite database and need no `.env` or external services.
+
 ## Seed data
 
-Sample electronics products (71, in 4 categories) live in `seeds/data/electronics_products.json`. Run the migrations first, then, from `backend/`:
+Sample electronics products (131, in 7 categories) live in `seeds/data/products.json`. Run the migrations first, then, from `backend/`:
 
 ```bash
 python -m seeds.run
 ```
 
-It skips products whose name already exists, so it is safe to run again. Prices are whole taka (BDT), floored, with no poisha. Stock is a placeholder (25). `image_url` links to images hosted on rokomari.com.
+It skips products whose name already exists, so it is safe to run again. Prices are whole taka (BDT), floored, with no poisha. The first 71 products have a placeholder stock of 25; the other 60 have varied stock (5 of them 0, so `in_stock=true` hides them). `image_url` links to images hosted on rokomari.com.
 
 ```
 seeds/
 ├── data/
-│   └── electronics_products.json   # seed data, one file per dataset
+│   └── products.json   # seed data, one file per dataset
 ├── products.py                     # seed_products(db): loads the JSON, inserts new rows
 └── run.py                          # entry point: python -m seeds.run
 ```
@@ -200,18 +326,32 @@ seeds/
 
 ```
 backend/
-├── main.py            # App, database setup, model, and routes
-├── requirements.txt   # Python dependencies
-├── shopflow.db        # SQLite database (created on first run)
-└── .venv/             # Virtual environment (not committed)
+├── app/
+│   ├── main.py            # FastAPI app: CORS, routers, error handlers
+│   ├── api/               # dependencies.py (Depends wiring) and v1/ routers
+│   ├── core/              # config.py, database.py, exceptions.py
+│   ├── models/            # SQLAlchemy models
+│   ├── schemas/           # Pydantic request/response models
+│   ├── repositories/      # database queries
+│   ├── services/          # business logic
+│   └── workers/
+├── migrations/            # Alembic
+├── seeds/                 # seed data and loader
+├── tests/                 # unit/ and api/
+├── alembic.ini
+├── pytest.ini
+├── requirements.txt
+└── .env.example
 ```
 
 ## Resetting the database
 
-Stop the server and delete the database file. It is recreated, empty, on the next start:
+Stop the server, delete the SQLite file, then recreate it:
 
 ```bash
 rm shopflow.db
+alembic upgrade head
+python -m seeds.run
 ```
 
 ## Environment variables
@@ -226,16 +366,9 @@ cp .env.example .env
 | -------------- | -------- | ------------- | ----------------------------------------------------------------- |
 | `DATABASE_URL` | yes      | none          | SQLAlchemy URL, e.g. `sqlite:///./shopflow.db` or a PostgreSQL URL |
 | `APP_ENV`      | no       | `development` | `development`, `test` or `production`                             |
+| `CORS_ORIGINS` | no       | empty         | Comma-separated browser origins allowed by CORS. Empty disables CORS |
 | `DEBUG`        | no       | `false`       | Log SQL statements when `true`                                    |
 
 The app refuses to start if `DATABASE_URL` is missing. `.env` is gitignored; commit only `.env.example`.
 
-## Configuration (legacy `main.py`)
-
-The old single-file app does not read `.env`. Its database location is set at the top of `main.py`:
-
-```python
-engine = create_engine("sqlite:///./shopflow.db", ...)
-```
-
-Change the path there to store the database elsewhere.
+**CORS:** in development leave `CORS_ORIGINS` empty, so no CORS headers are sent. In production set it to the frontend origin(s), e.g. `CORS_ORIGINS=https://shop.example.com`. Only listed origins are allowed, with credentials. A browser frontend on another origin in development needs either a dev-server proxy to this API or its origin listed here.
