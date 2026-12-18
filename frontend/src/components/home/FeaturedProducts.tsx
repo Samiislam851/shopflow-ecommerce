@@ -16,7 +16,10 @@ export async function FeaturedProducts() {
           View all
         </Link>
       </div>
-      <ProductGrid products={items.slice(0, 8)} />
+      <ProductGrid
+        products={items.slice(0, 10)}
+        className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5"
+      />
     </section>
   );
 }

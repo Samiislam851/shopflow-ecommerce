@@ -120,7 +120,7 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
                 className="object-cover"
               />
             </div>
-            <div className="absolute inset-0 flex flex-col justify-end px-5 pb-12 sm:px-10 md:max-w-[46%] md:justify-center md:px-14 md:pb-10">
+            <div className="absolute inset-0 flex flex-col justify-end px-5 pb-12 sm:px-10 md:max-w-[46%] md:justify-center md:pr-14 md:pl-[106px] md:pb-10">
               <p className="text-xs font-semibold tracking-widest text-blue-100 uppercase">{slide.eyebrow}</p>
               <h2 className="mt-1 text-xl leading-tight font-bold text-balance md:text-3xl">{slide.title}</h2>
               <p className="mt-1 line-clamp-2 hidden max-w-md text-sm text-blue-50 sm:block">{slide.description}</p>
@@ -141,7 +141,7 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
         <ChevronRightIcon className="size-5" />
       </button>
 
-      <div className="absolute bottom-3 left-5 z-10 flex items-center gap-2 sm:left-10 md:left-14">
+      <div className="absolute bottom-3 left-5 z-10 flex items-center gap-2 sm:left-10 md:left-[106px]">
         {slides.map((slide, i) => (
           <button
             key={slide.id}

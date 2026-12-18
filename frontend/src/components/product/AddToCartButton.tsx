@@ -28,7 +28,7 @@ export function AddToCartButton({ product }: { product: Product }) {
       disabled={unavailable}
       onClick={handleClick}
       aria-label={unavailable ? undefined : `Add ${product.name ?? FALLBACK_NAME} to cart`}
-      className="flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-2 text-sm sm:gap-2 sm:px-3 font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+      className="flex h-9 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-2 text-sm sm:gap-2 sm:px-3 font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
     >
       {justAdded ? <CheckIcon className="size-5" /> : <CartIcon className="size-5" />}
       <span className="truncate">{justAdded ? "Added" : label}</span>

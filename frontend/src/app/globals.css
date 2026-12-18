@@ -83,3 +83,8 @@ body:has(dialog[open]) {
     transform: translateX(360%) skewX(-20deg);
   }
 }
+
+/* Tailwind v4 no longer gives buttons a pointer cursor; restore it for enabled ones. */
+button:not(:disabled) {
+  cursor: pointer;
+}
