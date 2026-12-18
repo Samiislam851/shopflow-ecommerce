@@ -225,3 +225,18 @@ export function CategoryIcon({
   const Icon = CATEGORY_ICONS[category] ?? AccessoriesIcon;
   return <Icon {...props} />;
 }
+
+export const EyeIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </Svg>
+);
+
+export const EyeOffIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 4l16 16" />
+    <path d="M9.900 5.700A9.500 9.500 0 0 1 12 5.500C18 5.500 21.500 12 21.500 12a16 16 0 0 1-3 3.800M6.300 7.600A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9.300 9.300 0 0 0 3.700-.8" />
+    <path d="M9.900 9.900a3 3 0 0 0 4.200 4.200" />
+  </Svg>
+);
