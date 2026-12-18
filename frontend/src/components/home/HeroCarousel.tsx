@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { CtaLink } from "@/components/common/CtaLink";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 
 export interface BannerSlide {
@@ -124,13 +124,11 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
               <p className="text-xs font-semibold tracking-widest text-blue-100 uppercase">{slide.eyebrow}</p>
               <h2 className="mt-1 text-xl leading-tight font-bold text-balance md:text-3xl">{slide.title}</h2>
               <p className="mt-1 line-clamp-2 hidden max-w-md text-sm text-blue-50 sm:block">{slide.description}</p>
-              <Link
-                href={slide.href}
-                tabIndex={i === index ? 0 : -1}
-                className="mt-3 inline-flex h-10 w-fit items-center rounded-lg bg-white px-6 text-sm font-semibold text-blue-700 hover:bg-blue-50"
-              >
-                {slide.cta}
-              </Link>
+              <div className="mt-3">
+                <CtaLink href={slide.href} tabIndex={i === index ? 0 : -1}>
+                  {slide.cta}
+                </CtaLink>
+              </div>
             </div>
           </div>
         ))}

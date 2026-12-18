@@ -72,3 +72,14 @@ body:has(dialog[open]) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Streak across the banner button (see CtaLink). */
+@keyframes shine {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  45%,
+  100% {
+    transform: translateX(360%) skewX(-20deg);
+  }
+}
