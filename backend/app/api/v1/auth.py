@@ -54,3 +54,16 @@ def refresh(
     if not refresh_token:
         raise UnauthorizedError("Missing refresh token")
     return _issue_tokens(service.refresh(refresh_token), response)
+
+
+@router.post("/logout", status_code=204)
+def logout(
+    response: Response,
+    service: AuthServiceDep,
+    refresh_token: Annotated[str | None, Cookie()] = None,
+):
+    # Always succeeds: signing out twice, or with no cookie, leaves the same end state.
+    if refresh_token:
+        service.logout(refresh_token)
+    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
+    response.headers["Cache-Control"] = "no-store"

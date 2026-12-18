@@ -3,7 +3,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
-class _EmailMixin(BaseModel):
+class _Credentials(BaseModel):
+    # Trim surrounding whitespace on every string, as the frontend does.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     email: EmailStr = Field(max_length=255)
 
     @field_validator("email")
@@ -13,13 +16,11 @@ class _EmailMixin(BaseModel):
         return value.lower()
 
 
-class RegisterRequest(_EmailMixin):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
+class RegisterRequest(_Credentials):
     password: str = Field(min_length=8, max_length=128)
 
 
-class LoginRequest(_EmailMixin):
+class LoginRequest(_Credentials):
     # No length rules here: login only checks credentials, it never reveals the password policy.
     password: str = Field(max_length=128)
 

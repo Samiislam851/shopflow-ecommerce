@@ -324,3 +324,80 @@ def test_cookie_is_secure_in_production(client, monkeypatch):
     monkeypatch.setattr(settings, "app_env", "production")
     response = client.post(REGISTER, json=CREDS)
     assert "secure" in response.headers["set-cookie"].lower()
+
+
+# ---------- logout ----------
+
+LOGOUT = "/api/v1/auth/logout"
+
+
+def test_logout_revokes_the_session_and_clears_the_cookie(client, db_session):
+    client.post(REGISTER, json=CREDS)
+    token = refresh_cookie(client)
+
+    response = client.post(LOGOUT)
+
+    assert response.status_code == 204
+    assert response.content == b""
+    cookie = response.headers["set-cookie"].lower()
+    assert cookie.startswith('refresh_token=""') or cookie.startswith("refresh_token=;")
+    assert "max-age=0" in cookie
+    assert f"path={AUTH_PATH}" in cookie
+    session = db_session.scalar(select(Session).where(Session.token_hash == hash_refresh_token(token)))
+    assert session.revoked_at is not None
+    assert active_sessions(db_session) == 0
+
+
+def test_refresh_token_cannot_be_used_after_logout(client):
+    client.post(REGISTER, json=CREDS)
+    token = refresh_cookie(client)
+    client.post(LOGOUT)
+
+    client.cookies.set("refresh_token", token, path=AUTH_PATH)  # e.g. a copy kept by an attacker
+    assert client.post(REFRESH).status_code == 401
+
+
+def test_logout_only_ends_this_browsers_session(client, db_session):
+    browser_b = TestClient(app)
+    client.post(REGISTER, json=CREDS)
+    browser_b.post(LOGIN, json=CREDS)
+
+    client.post(LOGOUT)
+
+    assert active_sessions(db_session) == 1
+    assert browser_b.post(REFRESH).status_code == 200
+
+
+def test_logout_without_a_session_still_succeeds(client, db_session):
+    assert client.post(LOGOUT).status_code == 204  # no cookie
+
+    client.cookies.set("refresh_token", "not-a-real-token", path=AUTH_PATH)
+    assert client.post(LOGOUT).status_code == 204  # unknown token
+    assert session_count(db_session) == 0
+
+
+def test_logging_out_twice_is_harmless(client):
+    client.post(REGISTER, json=CREDS)
+    token = refresh_cookie(client)
+    assert client.post(LOGOUT).status_code == 204
+    client.cookies.set("refresh_token", token, path=AUTH_PATH)
+    assert client.post(LOGOUT).status_code == 204
+
+
+def test_can_sign_in_again_after_logout(client):
+    client.post(REGISTER, json=CREDS)
+    client.post(LOGOUT)
+    assert client.post(LOGIN, json=CREDS).status_code == 200
+    assert client.post(REFRESH).status_code == 200
+
+
+# ---------- whitespace is trimmed on the backend too ----------
+
+
+def test_register_and_login_trim_surrounding_whitespace(client, db_session):
+    padded = {"email": "  ann@example.com ", "password": "  correct-horse  "}
+    assert client.post(REGISTER, json=padded).status_code == 201
+    assert db_session.scalar(select(User)).email == "ann@example.com"
+
+    assert client.post(LOGIN, json=CREDS).status_code == 200  # untrimmed input matches
+    assert client.post(LOGIN, json=padded).status_code == 200  # padded input is trimmed too

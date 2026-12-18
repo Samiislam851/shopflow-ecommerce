@@ -285,6 +285,7 @@ Both carry `sub` (the user id), `iat` and `exp`. The refresh token also carries 
 | POST | `/api/v1/auth/register` | `{ "email", "password" }` | 201 + tokens | 409 email already registered; 422 invalid input |
 | POST | `/api/v1/auth/login` | `{ "email", "password" }` | 200 + tokens | 401 `Invalid email or password`; 422 invalid input |
 | POST | `/api/v1/auth/refresh` | none (uses the cookie) | 200 + tokens | 401 missing, invalid, expired or already used token |
+| POST | `/api/v1/auth/logout` | none (uses the cookie) | 204, cookie cleared | none: always succeeds |
 
 Response body: `{ "access_token": "...", "token_type": "bearer", "expires_in": 300 }`, plus the `Set-Cookie` header.
 
@@ -292,11 +293,15 @@ Response body: `{ "access_token": "...", "token_type": "bearer", "expires_in": 3
 - **Storage.** Each login or registration creates a row in `sessions` (one per browser). The row holds the SHA-256 hash of the refresh token (`token_hash`), never the token itself. SHA-256 is used instead of bcrypt because the token is a signed JWT rather than a guessable password, and bcrypt ignores everything after 72 bytes.
 - **Refresh checks.** `POST /auth/refresh` first verifies the JWT signature and expiry, then looks up the hash among sessions that are not revoked and not expired. A validly signed token that was never issued, or was already used, is rejected.
 - **Rotation.** A successful refresh revokes the session behind the presented token and creates a new one, with a new token and a new 7-day expiry. A refresh token works once. The revoke is a single atomic `UPDATE ... WHERE revoked_at IS NULL`, so two simultaneous requests with the same token cannot both succeed.
+- **Sign-out.** `POST /auth/logout` revokes the session behind the refresh token and clears the cookie. It always returns 204, so signing out twice or without a cookie is harmless. It ends only the current browser's session. Access tokens already issued stay valid until they expire (5 minutes).
 - **Browsers.** Logging in from another browser creates a separate session, so refreshing in one browser does not affect the other.
 - **Cookie.** `HttpOnly` (scripts cannot read it), `SameSite=Lax` (not sent on cross-site POSTs, which protects `/refresh` from CSRF), `Path=/api/v1/auth` (not sent with product requests) and `Secure` when `APP_ENV=production`. Responses carry `Cache-Control: no-store`.
 - **Frontend.** Keep the access token in memory. Call `/auth/refresh` with `credentials: "include"` shortly before it expires, or after a 401. Cross-origin calls also need the frontend origin in `CORS_ORIGINS`. Share one refresh request across tabs: two tabs refreshing with the same token at once will see one succeed and one get 401.
 
-Not built yet: logout, a `get_current_user` dependency to protect routes, refresh-token reuse detection, rate limiting, and the welcome email.
+- **Whitespace.** Emails and passwords are trimmed of surrounding whitespace on both register and login.
+- **Sessions.** Revoked and expired `sessions` rows are kept; nothing deletes them.
+
+Not built yet: a `get_current_user` dependency to protect routes, refresh-token reuse detection, rate limiting, and the welcome email.
 
 ## Requirements coverage
 
@@ -318,7 +323,7 @@ How the backend covers `requirements.md`. "Frontend" means the API supports it b
 | Overlapping search requests | Product endpoints are read-only and stateless, so repeating or overlapping them is safe; the UI must ignore stale responses | Frontend |
 | Seed a varied catalog that demonstrates filters and several pages | 131 products, 7 categories, prices 44 to 17900, 11 pages at the default size. The 60 newest products have varied stock (5 sold out), so `in_stock` makes a visible difference | Covered |
 | Cart: add, remove, quantities, costs | No cart API. The cart lives in the browser and the UI computes costs from each product's `price` | Frontend |
-| Accounts: register, sign in, duplicate registration, password hashing, tokens | `POST /api/v1/auth/register`, `/login`, `/refresh` (see Auth API) | Partly: sign-out and route protection are not built |
+| Accounts: register, sign in, duplicate registration, password hashing, tokens | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout` (see Auth API) | Partly: route protection is not built |
 | Wishlist (private, no duplicates) | Not built | Not built |
 | Welcome email, Gmail provider, fake provider | Not built | Not built |
 | One Docker Compose command | Not built | Not built |

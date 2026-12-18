@@ -12,15 +12,26 @@ export interface BannerSlide {
   description: string;
   href: string;
   cta: string;
-  /** Photo in /public. */
+  /** Photo in /public. It is always shown whole, never cropped. */
   image: string;
   /** Describes the photo for screen readers. */
   imageAlt: string;
-  /** CSS object-position, to keep the product in view when the banner is cropped. */
-  imagePosition?: string;
+  /** Photo width / height, so the photo can be laid out without cropping it. */
+  imageRatio: number;
+  /** Banner colour behind the photo; matches the photo's edges so the photo blends in. */
+  background: string;
 }
 
 const AUTOPLAY_MS = 5000;
+
+// The photo fades into the banner colour at its edges (left and right, plus the bottom on mobile
+// where the copy sits under it), so no photo edge shows.
+const photoClass =
+  "absolute top-0 left-1/2 h-[58%] -translate-x-1/2 " +
+  "[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent),linear-gradient(to_bottom,#000_68%,transparent)] " +
+  "[mask-composite:intersect] " +
+  "md:right-[5%] md:left-auto md:h-full md:translate-x-0 " +
+  "md:[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)]";
 
 /**
  * Sliding banner built on CSS scroll-snap: swiping, trackpads and keyboard
@@ -91,34 +102,32 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${slides.length}`}
             aria-hidden={i !== index}
-            className="grid w-full shrink-0 snap-center grid-rows-[11rem_auto] bg-gradient-to-br from-blue-800 to-blue-600 text-white md:min-h-[26rem] md:grid-cols-[5fr_7fr] md:grid-rows-1"
+            className="relative h-72 w-full shrink-0 snap-center overflow-hidden text-white md:h-[21.6rem]"
+            style={{ backgroundColor: slide.background }}
           >
-            {/* Photo: shown whole and uncovered; on desktop it sits to the right of the copy. */}
-            <div className="relative md:order-2">
+            {/* The photo is shown whole, never cropped, on a banner colour that matches its edges.
+                Desktop: photo on the right, copy on the left. Mobile: photo on top, copy below it. */}
+            <div
+              className={photoClass}
+              style={{ aspectRatio: slide.imageRatio }}
+            >
               <Image
                 src={slide.image}
                 alt={slide.imageAlt}
                 fill
                 priority={i === 0}
-                sizes="(min-width: 1536px) 900px, (min-width: 768px) 60vw, 100vw"
-                style={{ objectPosition: slide.imagePosition ?? "center" }}
+                sizes="(min-width: 768px) 640px, 330px"
                 className="object-cover"
               />
-              {/* Soft edge so the photo melts into the blue panel. */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-blue-700/60 to-transparent md:inset-y-0 md:right-auto md:h-auto md:w-24 md:bg-gradient-to-r md:from-blue-800/80"
-              />
             </div>
-
-            <div className="flex flex-col justify-center px-6 pt-5 pb-14 sm:px-10 md:order-1 md:px-14 md:pb-14">
+            <div className="absolute inset-0 flex flex-col justify-end px-5 pb-12 sm:px-10 md:max-w-[46%] md:justify-center md:px-14 md:pb-10">
               <p className="text-xs font-semibold tracking-widest text-blue-100 uppercase">{slide.eyebrow}</p>
-              <h2 className="mt-2 text-2xl leading-tight font-bold text-balance md:text-4xl">{slide.title}</h2>
-              <p className="mt-2 max-w-md text-sm text-blue-50 md:text-base">{slide.description}</p>
+              <h2 className="mt-1 text-xl leading-tight font-bold text-balance md:text-3xl">{slide.title}</h2>
+              <p className="mt-1 line-clamp-2 hidden max-w-md text-sm text-blue-50 sm:block">{slide.description}</p>
               <Link
                 href={slide.href}
                 tabIndex={i === index ? 0 : -1}
-                className="mt-5 inline-flex h-11 w-fit items-center rounded-lg bg-white px-6 text-sm font-semibold text-blue-700 hover:bg-blue-50"
+                className="mt-3 inline-flex h-10 w-fit items-center rounded-lg bg-white px-6 text-sm font-semibold text-blue-700 hover:bg-blue-50"
               >
                 {slide.cta}
               </Link>
@@ -134,7 +143,7 @@ export function HeroCarousel({ slides }: { slides: BannerSlide[] }) {
         <ChevronRightIcon className="size-5" />
       </button>
 
-      <div className="absolute bottom-4 left-6 z-10 flex items-center gap-2 sm:left-10 md:left-14">
+      <div className="absolute bottom-3 left-5 z-10 flex items-center gap-2 sm:left-10 md:left-14">
         {slides.map((slide, i) => (
           <button
             key={slide.id}

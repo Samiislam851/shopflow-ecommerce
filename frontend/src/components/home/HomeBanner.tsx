@@ -1,12 +1,14 @@
 import { HeroCarousel, type BannerSlide } from "./HeroCarousel";
 
 // Banner copy is editorial content, so it lives here rather than in the catalogue.
+// Each photo is shown whole (never cropped) on a banner colour that matches its edges.
 const SLIDES: BannerSlide[] = [
   {
     id: "phones",
-    image: "/banners/smartphones.jpg",
-    imageAlt: "A smartphone resting on a laptop keyboard",
-    imagePosition: "60% 50%",
+    image: "/banners/phones-black.jpg",
+    imageAlt: "A black smartphone with a gold edge on a black background",
+    imageRatio: 1600 / 900,
+    background: "#040404",
     eyebrow: "New arrivals",
     title: "The latest smartphones",
     description: "Flagship cameras, all-day batteries and 5G, from the brands you know.",
@@ -15,9 +17,10 @@ const SLIDES: BannerSlide[] = [
   },
   {
     id: "watches",
-    image: "/banners/watches.jpg",
-    imageAlt: "A smartwatch showing its app grid",
-    imagePosition: "50% 50%",
+    image: "/banners/watch-navy.jpg",
+    imageAlt: "A smartwatch with a dark blue silicone strap on a dark background",
+    imageRatio: 1600 / 1067,
+    background: "#0b0c0f",
     eyebrow: "Wearables",
     title: "Smartwatches for every wrist",
     description: "Track your day, your workouts and your sleep.",
@@ -26,9 +29,10 @@ const SLIDES: BannerSlide[] = [
   },
   {
     id: "audio",
-    image: "/banners/earphones.jpg",
-    imageAlt: "Three pairs of wireless earbuds in their charging cases",
-    imagePosition: "50% 50%",
+    image: "/banners/earbuds-orange.jpg",
+    imageAlt: "In-ear earphones hanging on a glowing orange box in a dark room",
+    imageRatio: 1600 / 900,
+    background: "#0c1114",
     eyebrow: "Audio",
     title: "Sound that moves with you",
     description: "Noise-cancelling earbuds and headphones for commute, gym and focus.",
@@ -37,9 +41,10 @@ const SLIDES: BannerSlide[] = [
   },
   {
     id: "laptops",
-    image: "/banners/laptops.jpg",
-    imageAlt: "Hands typing on a laptop with a phone on the desk",
-    imagePosition: "50% 45%",
+    image: "/banners/laptop-dark.jpg",
+    imageAlt: "A thin laptop with a glowing white screen on a dark desk",
+    imageRatio: 1600 / 1067,
+    background: "#131314",
     eyebrow: "Work & create",
     title: "Laptops built for the job",
     description: "Thin, fast and ready to go wherever you work.",

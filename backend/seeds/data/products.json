@@ -1046,5 +1046,165 @@
     "price": 2627,
     "stock": 171,
     "image_url": "https://rokbucket.rokomari.io/ProductNew20190903/130X186/Zeblaze_Balk_3_Pro_Voice_Calling_Smart_W-Zeblaze-bc52e-433936.png"
+  },
+  {
+    "name": "Symphony ST50",
+    "description": "Symphony ST50. Display: 4.96\" IPS Display. Processor: Quad-Core Processor, UNISOC T137. Camera: 5MP Rear, 2MP Selfie. Features: 4G VoLTE, Wi-Fi, GPS-Enabled.",
+    "category": "Phone, Tab and Accessories",
+    "price": 8499,
+    "stock": 36,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/symphony/st50/st50-04-228x228.webp"
+  },
+  {
+    "name": "iPhone 18 Pro Max",
+    "description": "iPhone 18 Pro Max. Display: 6.9\" LTPO Super Retina XDR OLED, 120Hz, HDR10, Dolby Vision. Processor: A20 Pro Chip (2nm), 6-core CPU, 7-Core GPU. Camera: Triple 48MP + 48MP + 48MP on Back, 18MP on Front. Features: Face ID, USB Type-C, IP68, MagSafe Wireless Charging.",
+    "category": "Phone, Tab and Accessories",
+    "price": 245000,
+    "stock": 87,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/apple/iphone-18-pro-max/18-pro-max-burgundy-official-04-228x228.webp"
+  },
+  {
+    "name": "ZTE nubia A36",
+    "description": "ZTE nubia A36. Display: 6.75 inches HD+ 90Hz IPS LCD Display. Processor: Unisoc T7200 (12 nm). Camera: Dual 13 on Rear, 5 MP on Front. Features: 5000mAh Battery, Type-C Charging.",
+    "category": "Phone, Tab and Accessories",
+    "price": 14200,
+    "stock": 134,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/zte/blade-a36/nubia-a36-green-official-02-228x228.webp"
+  },
+  {
+    "name": "Redmi A7",
+    "description": "Redmi A7. Display: 6.88\" HD+ 120Hz IPS Display. Processor: Unisoc T7250 (12 nm). Camera: 13MP+Auxiliary on Rear, 8MP Selfie. Features: Side Fingerprint, 5200mAh Battery.",
+    "category": "Phone, Tab and Accessories",
+    "price": 16000,
+    "stock": 137,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/xiaomi/redmi-a7/redmi-a7-black-official-02-228x228.webp"
+  },
+  {
+    "name": "ZTE nubia A57",
+    "description": "ZTE nubia A57. Display: 6.75-inch HD+ IPS LCD 120Hz Display. Processor: Unisoc T7250, Octa Core. Camera: 13MP Rear, 8MP Front. Features: 22.5W Charger Side-Mounted Fingerprint.",
+    "category": "Phone, Tab and Accessories",
+    "price": 15800,
+    "stock": 32,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/zte/nubia-a57/nubia-a57-orange-official-01-228x228.webp"
+  },
+  {
+    "name": "Tecno POP 20C",
+    "description": "Tecno POP 20C. Display: 6.78\" HD+ IPS 120hz Display. Processor: MediaTek Helio G81 (MT6769, 12nm). Camera: 13MP Auxiliary AI Lens Rear, 8MP Front with Flash. Features: Side Mounted Fingerprint, IP64 Water Resistance.",
+    "category": "Phone, Tab and Accessories",
+    "price": 16999,
+    "stock": 63,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/tecno/pop-20c/pop-20c-04-228x228.webp"
+  },
+  {
+    "name": "Vivo Y05e",
+    "description": "Vivo Y05e. Display: 6.74\" HD+ 90 IPS LCD Display. Processor: Unisoc T7225 (12 nm). Camera: 8MP on Rear, 5MP on Front. Features: Side-Fingerprint, IP64, 5150 Battery.",
+    "category": "Phone, Tab and Accessories",
+    "price": 16500,
+    "stock": 113,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/vivo/y05e/y05e-crest-teal-official-01-228x228.webp"
+  },
+  {
+    "name": "HONOR X5c",
+    "description": "HONOR X5c. Display: 6.74\" TFT LCD. Processor: Mediatek Helio G81. Camera: 13 MP, f/2.2 on Rear, 5MP f/2.2 Selfie. Features: Fingerprint (side-mounted), Magic OS 9, 5260mAh.",
+    "category": "Phone, Tab and Accessories",
+    "price": 17999,
+    "stock": 131,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/honor/x5c/x5c-midnight-black-228x228.webp"
+  },
+  {
+    "name": "Tecno Spark Go 3",
+    "description": "Tecno Spark Go 3. Display: 6.75\" HD+ IPS 120hz Display. Processor: Unisoc T7250 (12 nm),. Camera: 13MP Rear with Dual Flash, 8MP Front with Flash. Features: Side Mounted Fingerprint, IP64 water resistance.",
+    "category": "Phone, Tab and Accessories",
+    "price": 16300,
+    "stock": 118,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/tecno/spark-go-3/spark-go-3-ink-black-official-02-228x228.webp"
+  },
+  {
+    "name": "Helio 24",
+    "description": "Helio 24. Display: 6.67\" HD+ 120Hz IPS display. Processor: MediaTek G81 , Octa-Core Up to 2.0 GHz. Camera: 50MP Rear Camera, 8MP Front Camera. Features: Fingerprint, 6000mAh Battery, IP64.",
+    "category": "Phone, Tab and Accessories",
+    "price": 17999,
+    "stock": 67,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/helio/helio-24/helio-24-magnetic-black-official-03-228x228.webp"
+  },
+  {
+    "name": "Realme Note 80",
+    "description": "Realme Note 80. Display: 6.74” HD+ IPS 90Hz Eye Comfort Display. Processor: Unisoc T7250 (12 nm). Camera: Single 8MP on Rear, 5MP on Front. Features: IP54, Side Fingerprint, Military-Grade Shock Resistance.",
+    "category": "Phone, Tab and Accessories",
+    "price": 17999,
+    "stock": 6,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/realme/note-80/note-80-blue-02-228x228.webp"
+  },
+  {
+    "name": "Redmi A7 Pro",
+    "description": "Redmi A7 Pro. Display: 6.9\" HD+ 120Hz IPS Display. Processor: Unisoc T7250 (12 nm). Camera: 13MP+Auxiliary on Rear, 8MP Selfie. Features: Side Fingerprint, 6000 mAh Battery.",
+    "category": "Phone, Tab and Accessories",
+    "price": 18000,
+    "stock": 26,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/xiaomi/redmi-a7-pro/redmi-a7-pro-black-official-02-228x228.webp"
+  },
+  {
+    "name": "Helio 47",
+    "description": "Helio 47. Display: 6.67\" HD+ 120Hz IPS display. Processor: MediaTek G81, Octa-Core. Camera: 50MP Rear Camera, 8MP Front Camera. Features: Fingerprint, 6000mAh Battery, IP64.",
+    "category": "Phone, Tab and Accessories",
+    "price": 18000,
+    "stock": 34,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/helio/helio-47/helio-47-navy-blue-official-01-228x228.webp"
+  },
+  {
+    "name": "Vivo Y05",
+    "description": "Vivo Y05. Display: 6.74\" HD+ 120Hz IPS LCD Display. Processor: Unisoc T7225 (12 nm). Camera: Dual 8MP on Rear, 5MP on Front. Features: Side-Fingerprint, IP65, 6500mAh Battery.",
+    "category": "Phone, Tab and Accessories",
+    "price": 19100,
+    "stock": 0,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/vivo/y05/y05-voyage-black-official-03-228x228.webp"
+  },
+  {
+    "name": "Realme C100i",
+    "description": "Realme C100i. Display: 6.8\" HD Display, 120Hz,. Processor: UniSoc T7250, Octa Core. Camera: 8MP Camera on Rear, 5MP on Front. Features: IP64 , 7000mAh Battery, Fingerprint.",
+    "category": "Phone, Tab and Accessories",
+    "price": 19000,
+    "stock": 79,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/realme/c100i/realme-c100i-dawn-purple-official-01-228x228.webp"
+  },
+  {
+    "name": "Helio 62",
+    "description": "Helio 62. Display: 6.78\" HD+ 120Hz IPS display. Processor: MediaTek G81, Octa-Core. Camera: 50MP+2MP Rear Camera, 32MP Front Camera. Features: Fingerprint, 7000mAh Battery, IP64.",
+    "category": "Phone, Tab and Accessories",
+    "price": 19999,
+    "stock": 31,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/helio/helio-62/helio-62-silk-green-official-02-228x228.webp"
+  },
+  {
+    "name": "HONOR X5c Plus",
+    "description": "HONOR X5c Plus. Display: 6.74\", HD+, TFT LCD, 90Hz. Processor: Mediatek Helio G81 (12 nm). Camera: Dual 50MP + 0.08MP on Rear, 5MP on Selfie. Features: Side Fingerprint, 5260mAh Battery, 15W Fast Charging.",
+    "category": "Phone, Tab and Accessories",
+    "price": 20499,
+    "stock": 121,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/honor/x5c-plus/x5c-plus-ocean-cyan-228x228.webp"
+  },
+  {
+    "name": "ZTE nubia V80 Design",
+    "description": "ZTE nubia V80 Design. Display: 6.75 inches, HD+ IPS LCD, 120Hz, 1000 nits (HBM). Processor: Unisoc T7280 (12 nm). Camera: Dual 50MP on Rear, 16MP on Front. Features: Side-Mounted Fingerprint, IP64.",
+    "category": "Phone, Tab and Accessories",
+    "price": 19600,
+    "stock": 8,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/zte/nubia-v80-design/nubia-v80-design-peach-official-02-228x228.webp"
+  },
+  {
+    "name": "ZTE nubia V80 Pro",
+    "description": "ZTE nubia V80 Pro. Display: 6.75 inches, HD+ IPS LCD, 120Hz, 1000 nits (HBM). Processor: Unisoc T7280 (12 nm). Camera: Dual 108 MP on Rear, 16MP on Front. Features: Side-Mounted Fingerprint, IP64.",
+    "category": "Phone, Tab and Accessories",
+    "price": 20600,
+    "stock": 131,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/zte/nubia-v80-pro/nubia-v80-pro-feather-black-official-02-228x228.webp"
+  },
+  {
+    "name": "Tecno SPARK 50C",
+    "description": "Tecno SPARK 50C. Display: 6.78'\" HD+ IPS LCD 120Hz. Processor: MediaTek Helio G81 (6 nm). Camera: 13MP on Rear, 8 MP on Front. Features: Fingerprint (Side), IP68 & IP69.",
+    "category": "Phone, Tab and Accessories",
+    "price": 20500,
+    "stock": 86,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/tecno/spark-50c/spark-50c-burgundy-red-official-02-228x228.webp"
   }
 ]

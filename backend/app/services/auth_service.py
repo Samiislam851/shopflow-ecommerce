@@ -75,6 +75,14 @@ class AuthService:
         self.db.commit()
         return tokens
 
+    def logout(self, refresh_token: str) -> None:
+        """Revoke the session behind a refresh token. Unknown or already-ended tokens are ignored."""
+        now = datetime.now(UTC)
+        session = self.sessions.get_active_by_token_hash(hash_refresh_token(refresh_token), now)
+        if session is not None:
+            self.sessions.revoke(session.id, now)
+            self.db.commit()
+
     def _start_session(self, user_id: int) -> AuthTokens:
         now = datetime.now(UTC)
         refresh_token = create_refresh_token(user_id, now)
