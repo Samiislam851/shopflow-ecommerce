@@ -4,3 +4,19 @@ class NotFoundError(Exception):
     def __init__(self, message: str = "Not found") -> None:
         super().__init__(message)
         self.message = message
+
+
+class ConflictError(Exception):
+    """Raised when a request clashes with existing data (e.g. duplicate email)."""
+
+    def __init__(self, message: str = "Conflict") -> None:
+        super().__init__(message)
+        self.message = message
+
+
+class UnauthorizedError(Exception):
+    """Raised when credentials or tokens are missing, invalid or expired."""
+
+    def __init__(self, message: str = "Not authenticated") -> None:
+        super().__init__(message)
+        self.message = message

@@ -28,7 +28,7 @@ pip install -r requirements.txt
 After installing dependencies (above), from `backend/`:
 
 ```bash
-cp .env.example .env        # then adjust values, see "Environment variables"
+cp .env.example .env        # then set both token secret keys, see "Environment variables"
 alembic upgrade head        # create the tables
 python -m seeds.run         # optional: load sample products
 ```
@@ -269,6 +269,35 @@ curl "http://127.0.0.1:8000/api/v1/products/1"
 
 `api/v1/products.py` (routes) calls `services/product_service.py`, which calls `repositories/product_repository.py`. Each layer receives the next one through `Depends` in `api/dependencies.py`. Query parameters are validated by `ProductQuery` in `schemas/product.py`, so invalid input never reaches the service. Only the repository writes SQL.
 
+## Auth API
+
+Accounts use two JWTs: a short-lived **access token** and a long-lived, rotating **refresh token**. Each is signed with its own secret key, so a token of one kind is rejected where the other is expected.
+
+| Token | Lifetime | Signed with | Where it travels |
+| --- | --- | --- | --- |
+| Access | 5 minutes | `ACCESS_TOKEN_SECRET_KEY` (HS256) | JSON response body. The client sends it as `Authorization: Bearer <token>` |
+| Refresh | 7 days | `REFRESH_TOKEN_SECRET_KEY` (HS256) | `HttpOnly` cookie named `refresh_token`, never in the response body |
+
+Both carry `sub` (the user id), `iat` and `exp`. The refresh token also carries a random `jti`, so every refresh token is unique even when two are issued in the same second.
+
+| Method | Path | Body | Success | Errors |
+| --- | --- | --- | --- | --- |
+| POST | `/api/v1/auth/register` | `{ "email", "password" }` | 201 + tokens | 409 email already registered; 422 invalid input |
+| POST | `/api/v1/auth/login` | `{ "email", "password" }` | 200 + tokens | 401 `Invalid email or password`; 422 invalid input |
+| POST | `/api/v1/auth/refresh` | none (uses the cookie) | 200 + tokens | 401 missing, invalid, expired or already used token |
+
+Response body: `{ "access_token": "...", "token_type": "bearer", "expires_in": 300 }`, plus the `Set-Cookie` header.
+
+- **Email and password.** Emails are lowercased, so `Ann@x.com` and `ann@x.com` are one account. Passwords must be 8 to 128 characters and are stored as Argon2id hashes (`pwdlib`). Login gives the same 401 for an unknown email and a wrong password.
+- **Storage.** Each login or registration creates a row in `sessions` (one per browser). The row holds the SHA-256 hash of the refresh token (`token_hash`), never the token itself. SHA-256 is used instead of bcrypt because the token is a signed JWT rather than a guessable password, and bcrypt ignores everything after 72 bytes.
+- **Refresh checks.** `POST /auth/refresh` first verifies the JWT signature and expiry, then looks up the hash among sessions that are not revoked and not expired. A validly signed token that was never issued, or was already used, is rejected.
+- **Rotation.** A successful refresh revokes the session behind the presented token and creates a new one, with a new token and a new 7-day expiry. A refresh token works once. The revoke is a single atomic `UPDATE ... WHERE revoked_at IS NULL`, so two simultaneous requests with the same token cannot both succeed.
+- **Browsers.** Logging in from another browser creates a separate session, so refreshing in one browser does not affect the other.
+- **Cookie.** `HttpOnly` (scripts cannot read it), `SameSite=Lax` (not sent on cross-site POSTs, which protects `/refresh` from CSRF), `Path=/api/v1/auth` (not sent with product requests) and `Secure` when `APP_ENV=production`. Responses carry `Cache-Control: no-store`.
+- **Frontend.** Keep the access token in memory. Call `/auth/refresh` with `credentials: "include"` shortly before it expires, or after a 401. Cross-origin calls also need the frontend origin in `CORS_ORIGINS`. Share one refresh request across tabs: two tabs refreshing with the same token at once will see one succeed and one get 401.
+
+Not built yet: logout, a `get_current_user` dependency to protect routes, refresh-token reuse detection, rate limiting, and the welcome email.
+
 ## Requirements coverage
 
 How the backend covers `requirements.md`. "Frontend" means the API supports it but the work is in the UI, which is not built yet.
@@ -289,7 +318,7 @@ How the backend covers `requirements.md`. "Frontend" means the API supports it b
 | Overlapping search requests | Product endpoints are read-only and stateless, so repeating or overlapping them is safe; the UI must ignore stale responses | Frontend |
 | Seed a varied catalog that demonstrates filters and several pages | 131 products, 7 categories, prices 44 to 17900, 11 pages at the default size. The 60 newest products have varied stock (5 sold out), so `in_stock` makes a visible difference | Covered |
 | Cart: add, remove, quantities, costs | No cart API. The cart lives in the browser and the UI computes costs from each product's `price` | Frontend |
-| Accounts, sessions, hashing, duplicate registration | Not built | Not built |
+| Accounts: register, sign in, duplicate registration, password hashing, tokens | `POST /api/v1/auth/register`, `/login`, `/refresh` (see Auth API) | Partly: sign-out and route protection are not built |
 | Wishlist (private, no duplicates) | Not built | Not built |
 | Welcome email, Gmail provider, fake provider | Not built | Not built |
 | One Docker Compose command | Not built | Not built |
@@ -367,8 +396,12 @@ cp .env.example .env
 | `DATABASE_URL` | yes      | none          | SQLAlchemy URL, e.g. `sqlite:///./shopflow.db` or a PostgreSQL URL |
 | `APP_ENV`      | no       | `development` | `development`, `test` or `production`                             |
 | `CORS_ORIGINS` | no       | empty         | Comma-separated browser origins allowed by CORS. Empty disables CORS |
+| `ACCESS_TOKEN_SECRET_KEY`  | yes | none    | Signs access tokens. At least 32 characters; generate with `openssl rand -hex 32` |
+| `REFRESH_TOKEN_SECRET_KEY` | yes | none    | Signs refresh tokens. At least 32 characters, and must differ from the access key |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | no | `5`   | Access token lifetime in minutes                                  |
+| `REFRESH_TOKEN_EXPIRE_DAYS`   | no | `7`   | Refresh token lifetime in days                                    |
 | `DEBUG`        | no       | `false`       | Log SQL statements when `true`                                    |
 
-The app refuses to start if `DATABASE_URL` is missing. `.env` is gitignored; commit only `.env.example`.
+The app refuses to start if `DATABASE_URL` or either token secret key is missing or too short, or if the two keys are equal. `.env` is gitignored; commit only `.env.example`.
 
 **CORS:** in development leave `CORS_ORIGINS` empty, so no CORS headers are sent. In production set it to the frontend origin(s), e.g. `CORS_ORIGINS=https://shop.example.com`. Only listed origins are allowed, with credentials. A browser frontend on another origin in development needs either a dev-server proxy to this API or its origin listed here.

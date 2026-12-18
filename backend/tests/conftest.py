@@ -1,7 +1,17 @@
 import os
 
-# Must be set before the app is imported: settings require DATABASE_URL.
+# Must be set before the app is imported: settings require DATABASE_URL and the token keys.
 os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ.setdefault("ACCESS_TOKEN_SECRET_KEY", "test-access-secret-key-0123456789-abcdef")
+os.environ.setdefault("REFRESH_TOKEN_SECRET_KEY", "test-refresh-secret-key-9876543210-fedcba")
+# Pin the settings the tests assume, so a developer's local .env cannot change the results.
+os.environ.update(
+    APP_ENV="development",
+    DEBUG="false",
+    CORS_ORIGINS="",
+    ACCESS_TOKEN_EXPIRE_MINUTES="5",
+    REFRESH_TOKEN_EXPIRE_DAYS="7",
+)
 
 import pytest
 from fastapi.testclient import TestClient

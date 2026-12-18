@@ -3,9 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (registers models on Base.metadata)
-from app.api.v1 import products
+from app.api.v1 import auth, products
 from app.core.config import settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError
 
 app = FastAPI(title="ShopFlow")
 
@@ -19,8 +19,23 @@ if settings.cors_origins:
     )
 
 app.include_router(products.router, prefix="/api/v1")
+app.include_router(auth.router, prefix="/api/v1")
 
 
 @app.exception_handler(NotFoundError)
 def not_found_handler(_request: Request, exc: NotFoundError) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": exc.message})
+
+
+@app.exception_handler(ConflictError)
+def conflict_handler(_request: Request, exc: ConflictError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": exc.message})
+
+
+@app.exception_handler(UnauthorizedError)
+def unauthorized_handler(_request: Request, exc: UnauthorizedError) -> JSONResponse:
+    return JSONResponse(
+        status_code=401,
+        content={"detail": exc.message},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
