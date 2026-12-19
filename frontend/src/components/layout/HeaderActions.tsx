@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { CartIcon, HeartIcon, UserIcon } from "@/components/icons";
+import { CartIcon, HeartIcon } from "@/components/icons";
 import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
+import { AccountMenu } from "./AccountMenu";
 
 const iconButton =
   "relative rounded-full p-2 text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700";
@@ -38,16 +39,7 @@ export function HeaderActions() {
         <CartIcon className="size-6" />
         <Badge count={cart.count} />
       </Link>
-      {/* Accounts arrive with the backend; kept visible so the layout is final. */}
-      <button
-        type="button"
-        disabled
-        title="Sign in is coming soon"
-        aria-label="Account (sign in is coming soon)"
-        className={`${iconButton} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-slate-600`}
-      >
-        <UserIcon className="size-6" />
-      </button>
+      <AccountMenu iconClass={iconButton} />
     </div>
   );
 }

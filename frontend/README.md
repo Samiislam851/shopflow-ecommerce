@@ -15,6 +15,7 @@ yarn install
 yarn dev        # development server at http://localhost:3000
 yarn build      # production build
 yarn lint       # ESLint
+yarn test       # Jest test
 ```
 
 The backend API is documented in [`../backend/README.md`](../backend/README.md).

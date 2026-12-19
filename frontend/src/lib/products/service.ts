@@ -14,6 +14,8 @@ interface ApiProduct {
   price: number;
   stock: number;
   image_url: string | null;
+  average_rating: number | null;
+  review_count: number;
   created_at: string;
 }
 
@@ -27,6 +29,8 @@ function toProduct(p: ApiProduct): Product {
     price: p.price,
     image: p.image_url,
     inStock: p.stock > 0,
+    averageRating: p.average_rating,
+    reviewCount: p.review_count,
     createdAt: p.created_at,
   };
 }

@@ -169,6 +169,21 @@ def test_login_returns_tokens_and_starts_a_new_session(client, db_session):
     assert session_count(db_session) == 2  # register + login
 
 
+def test_the_access_token_carries_the_users_role_through_login_and_refresh(client, db_session):
+    client.post(REGISTER, json=CREDS)
+    key = settings.access_token_secret_key
+
+    def role_of(token):
+        return jwt.decode(token, key, algorithms=["HS256"])["role"]
+
+    assert role_of(client.post(LOGIN, json=CREDS).json()["access_token"]) == "user"
+
+    db_session.scalar(select(User)).role = "admin"
+    db_session.commit()
+    assert role_of(client.post(LOGIN, json=CREDS).json()["access_token"]) == "admin"
+    assert role_of(client.post(REFRESH).json()["access_token"]) == "admin"
+
+
 def test_login_with_wrong_password_fails(client):
     client.post(REGISTER, json=CREDS)
     response = TestClient(app).post(LOGIN, json={**CREDS, "password": "wrong-horse"})

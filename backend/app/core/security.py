@@ -24,10 +24,11 @@ def refresh_token_expires_at(now: datetime) -> datetime:
     return now + timedelta(days=settings.refresh_token_expire_days)
 
 
-def create_access_token(user_id: int, now: datetime | None = None) -> str:
+def create_access_token(user_id: int, now: datetime | None = None, role: str = "user") -> str:
     now = now or datetime.now(UTC)
     payload = {
         "sub": str(user_id),
+        "role": role,
         "iat": now,
         "exp": now + timedelta(minutes=settings.access_token_expire_minutes),
     }

@@ -2,13 +2,17 @@
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
+export const NAME_MAX_LENGTH = 100;
+
 export interface AuthFields {
+  name?: string;
   email: string;
   password: string;
   confirmPassword?: string;
 }
 
-export type AuthErrors = Partial<Record<keyof AuthFields, string>>;
+/** `form` is a message about the whole form (wrong password, server down). */
+export type AuthErrors = Partial<Record<keyof AuthFields | "form", string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -20,8 +24,9 @@ export function validateLogin({ email, password }: AuthFields): AuthErrors {
   return errors;
 }
 
-export function validateRegister({ email, password, confirmPassword }: AuthFields): AuthErrors {
+export function validateRegister({ name, email, password, confirmPassword }: AuthFields): AuthErrors {
   const errors = validateLogin({ email, password });
+  if (!name) errors.name = "Enter your name.";
   if (password && password.length < PASSWORD_MIN_LENGTH) {
     errors.password = `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
   }

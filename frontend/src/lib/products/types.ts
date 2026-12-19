@@ -19,6 +19,9 @@ export interface Product {
   tint?: string | null;
   /** `undefined` = availability unknown. */
   inStock?: boolean;
+  /** Average review rating; `null`/missing = no reviews yet. */
+  averageRating?: number | null;
+  reviewCount?: number;
   createdAt: string;
 }
 

@@ -64,8 +64,10 @@ erDiagram
 
     users {
         int id PK
+        string name "1 to 100 characters"
         string email UK
         string password_hash
+        string role "user or admin, default user"
         datetime created_at
     }
     sessions {
@@ -168,7 +170,7 @@ A `shopflow.db` created by the old single-file app (since removed) has an incomp
 
 | Table        | Constraint                                          |
 | ------------ | --------------------------------------------------- |
-| `users`      | `email` is unique                                   |
+| `users`      | `email` is unique; `role` is `user` or `admin`      |
 | `sessions`   | `token_hash` is unique (store a hash, never the raw token) |
 | `wishlists`  | `(user_id, product_id)` is unique                   |
 | `carts`      | `user_id` is unique, so each user has one cart      |
@@ -202,7 +204,7 @@ Read-only. All routes are under `/api/v1` and need no authentication.
 
 ### List products
 
-`GET /api/v1/products`. Every parameter is optional.
+`GET /api/v1/products`. Every parameter is optional. Each item includes `average_rating` (average of its review ratings to one decimal, `null` with no reviews) and `review_count`; the wishlist items carry them too.
 
 | Param       | Default  | Rules                                                                              |
 | ----------- | -------- | ---------------------------------------------------------------------------------- |
@@ -255,14 +257,12 @@ Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages n
 
 ### Get one product
 
-`GET /api/v1/products/{id}` returns the fields of a list item plus:
+`GET /api/v1/products/{id}` returns the fields of a list item (including `average_rating` and `review_count`) plus:
 
 | Field | Meaning |
 | --- | --- |
 | `images` | Gallery, ordered by `position` (0 = main). Each has `url`, `position` and `variant_id` (null = shared by the whole product) |
 | `variants` | `{id, name, color, price, stock}`, ordered by `position`. `price` is already resolved: the variant's own, or the product's when it has none |
-| `average_rating` | Average of all review ratings to one decimal, or `null` with no reviews |
-| `review_count` | Number of reviews |
 
 **Stock.** With variants, `stock` (here and in the list) is the **sum of the variants' stock** and the product's own `stock` is ignored. Without variants it is the product's own `stock`. The price filter and sort use the product's `price` (treat it as the base price).
 
@@ -271,13 +271,14 @@ Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages n
 | Method | Path | Auth | Success | Errors |
 | --- | --- | --- | --- | --- |
 | GET | `/api/v1/products/{id}/reviews?page=&page_size=` | none | 200, newest first, `page_size` 1 to 50 (default 10) | 404 unknown product |
-| POST | `/api/v1/products/{id}/reviews` | user | 201 | 404 unknown product; 409 already reviewed; 422 |
-| PUT | `/api/v1/products/{id}/reviews/mine` | user | 200 | 404 no review of yours; 422 |
-| DELETE | `/api/v1/products/{id}/reviews/mine` | user | 204, also when there is nothing to delete | none |
+| POST | `/api/v1/products/{id}/reviews` | role `user` | 201 | 404 unknown product; 409 already reviewed; 422 |
+| GET | `/api/v1/products/{id}/reviews/mine` | role `user` | 200, your own review (to pre-fill an edit form) | 404 no review of yours |
+| PUT | `/api/v1/products/{id}/reviews/mine` | role `user` | 200 | 404 no review of yours; 422 |
+| DELETE | `/api/v1/products/{id}/reviews/mine` | role `user` | 204, also when there is nothing to delete | none |
 
 Body for POST and PUT: `{"rating": 1-5, "comment": "optional, max 1000 chars"}`. Each review shows a masked `author` (for example `al***`), never the email. The one-review rule is enforced by the database.
 
-The write endpoints need `Authorization: Bearer <access token>` (see Protecting routes). The reviewer is always the token's user, never an id sent by the client.
+The write endpoints need `Authorization: Bearer <access token>` from an account with role `user`. A signed-in `admin` gets **403** on them, but can read reviews and ratings like everyone else. Not signed in is **401** (see Protecting routes). The reviewer is always the token's user, never an id sent by the client.
 
 Known limitation: a variant with no colour is not covered by the unique rule, because SQL treats NULLs as distinct. Variants are only created by the seed, so this cannot happen from the API.
 
@@ -330,6 +331,18 @@ curl "http://127.0.0.1:8000/api/v1/products/1"
 
 `api/v1/products.py` (routes) calls `services/product_service.py`, which calls `repositories/product_repository.py`. Each layer receives the next one through `Depends` in `api/dependencies.py`. Query parameters are validated by `ProductQuery` in `schemas/product.py`, so invalid input never reaches the service. Only the repository writes SQL.
 
+## Wishlist API
+
+| Method | Path | Auth | Success | Errors |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v1/wishlist` | role `user` | 200, a list, newest first | 401, 403 |
+| PUT | `/api/v1/wishlist/{product_id}` | role `user` | 204, also when already saved | 404 unknown product; 422 bad id |
+| DELETE | `/api/v1/wishlist/{product_id}` | role `user` | 204, also when not saved | 422 bad id |
+
+Each item is `{"product": {...}, "added_at": "..."}`. The product is read live, so `price` and `stock` (the variant total when the product has variants) are current on every request.
+
+The list is private. The owner is always the access token's user, never an id sent by the client, and every query is filtered by that user. The no-duplicates rule is enforced by the database (`(user_id, product_id)` is unique), so saving twice, even in two overlapping requests, leaves one row. Admins have no wishlist and get **403**; not signed in is **401**.
+
 ## Auth API
 
 Accounts use two JWTs: a short-lived **access token** and a long-lived, rotating **refresh token**. Each is signed with its own secret key, so a token of one kind is rejected where the other is expected.
@@ -343,15 +356,15 @@ Both carry `sub` (the user id), `iat` and `exp`. The refresh token also carries 
 
 | Method | Path | Body | Success | Errors |
 | --- | --- | --- | --- | --- |
-| POST | `/api/v1/auth/register` | `{ "email", "password" }` | 201 + tokens | 409 email already registered; 422 invalid input |
+| POST | `/api/v1/auth/register` | `{ "name", "email", "password" }` (`name` 1 to 100 characters, trimmed) | 201 + tokens | 409 email already registered; 422 invalid input |
 | POST | `/api/v1/auth/login` | `{ "email", "password" }` | 200 + tokens | 401 `Invalid email or password`; 422 invalid input |
 | POST | `/api/v1/auth/refresh` | none (uses the cookie) | 200 + tokens | 401 missing, invalid, expired or already used token |
 | POST | `/api/v1/auth/logout` | none (uses the cookie) | 204, cookie cleared | none: always succeeds |
-| GET | `/api/v1/auth/me` | none (`Authorization: Bearer <access token>`) | 200 `{id, email, created_at}`: the profile of the signed-in user | 401 missing, malformed, expired or invalid token, or the account no longer exists |
+| GET | `/api/v1/auth/me` | none (`Authorization: Bearer <access token>`) | 200 `{id, name, email, role, created_at}`: the profile of the signed-in user | 401 missing, malformed, expired or invalid token, or the account no longer exists |
 
 ### Protecting routes
 
-`get_current_user` (and the `CurrentUser` alias) in `app/api/dependencies.py` is a FastAPI dependency, not global middleware, so it guards only the routes that declare it. It verifies the access token's signature and expiry, loads the user, and returns it. Every failure is `401` with `WWW-Authenticate: Bearer`; a refresh token is rejected here because it is signed with the other key. Add it to a route with `user: CurrentUser`.
+`get_current_user` (and the `CurrentUser` alias) in `app/api/dependencies.py` is a FastAPI dependency, not global middleware, so it guards only the routes that declare it. It verifies the access token's signature and expiry, loads the user, and returns it. Every failure is `401` with `WWW-Authenticate: Bearer`; a refresh token is rejected here because it is signed with the other key. Add it to a route with `user: CurrentUser`. To also restrict by role, use `require_role(Role.USER)` (see `CustomerUser`): not signed in is 401, wrong role is 403.
 
 `/refresh` and `/logout` do not use it: they authenticate with the refresh cookie, so they still work after the access token has expired.
 
@@ -429,11 +442,11 @@ How the backend covers `requirements.md`. "Frontend" means the API supports it b
 | Seed a varied catalog that demonstrates filters and several pages | 131 products, 7 categories, prices 44 to 17900, 11 pages at the default size. The 60 newest products have varied stock (5 sold out), so `in_stock` makes a visible difference | Covered |
 | Cart: add, remove, quantities, costs | No cart API. The cart lives in the browser and the UI computes costs from each product's `price` | Frontend |
 | Accounts: register, sign in, duplicate registration, password hashing, tokens | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout` (see Auth API) | Covered (`GET /auth/me` and the `get_current_user` dependency protect routes) |
-| Wishlist (private, no duplicates) | Not built | Not built |
+| Wishlist (private, no duplicates) | `GET /wishlist`, `PUT` and `DELETE /wishlist/{product_id}`, owner-only; unique `(user_id, product_id)` (see Wishlist API) | Covered |
 | Welcome email, Gmail provider, fake provider | Not built | Not built |
 | One Docker Compose command | Not built | Not built |
 | Tests for products | `tests/api/test_products.py` and `tests/unit/test_product_service.py` | Covered |
-| Tests for accounts, wishlist, email, frontend | Not built | Not built |
+| Tests for accounts, wishlist, email, frontend | `tests/api/test_auth.py`, `test_me.py`, `test_wishlist.py` | Accounts and wishlist covered; email and frontend not built |
 
 ## Tests
 
@@ -447,21 +460,42 @@ Login, registration, refresh and logout are covered in `tests/api/test_auth.py`.
 
 ## Seed data
 
-Sample electronics products (131, in 7 categories) live in `seeds/data/products.json`. Run the migrations first, then, from `backend/`:
+Demo data lives in `seeds/data/`: electronics products (151, in 7 categories) in `products.json` and 5 demo users in `users.json`. Run the migrations first, then, from `backend/`:
 
 ```bash
 python -m seeds.run
 ```
 
-It skips products whose name already exists, so it is safe to run again. Prices are whole taka (BDT), floored, with no poisha. The first 71 products have a placeholder stock of 25; the other 60 have varied stock (5 of them 0, so `in_stock=true` hides them). `image_url` links to images hosted on rokomari.com.
+It seeds products, then users, then reviews, and prints how many of each it added. Every step is safe to run again: products are matched by name, users by email, and reviews by (user, product), so nothing is duplicated or overwritten. Prices are whole taka (BDT), floored, with no poisha. The first 71 products have a placeholder stock of 25; the other 60 have varied stock (5 of them 0, so `in_stock=true` hides them). `image_url` links to images hosted on rokomari.com.
+
+### Demo users
+
+| Name | Email |
+| --- | --- |
+| Ayesha Rahman | `ayesha@example.com` |
+| Tanvir Hasan | `tanvir@example.com` |
+| Nusrat Jahan | `nusrat@example.com` |
+| Rafiq Ahmed | `rafiq@example.com` |
+| Mitu Akter | `mitu@example.com` |
+
+All five sign in with the password `Password123!` (the constant `DEMO_PASSWORD` in `seeds/users.py`). The password is hashed with Argon2id when seeded; the JSON file holds no password. They are ordinary `user` accounts. This password is for local demos only: do not seed these accounts into a real deployment.
+
+### Demo reviews and ratings
+
+Every product gets 2 to 5 reviews, each from a different demo user (the database allows one review per user per product). Ratings lean positive, as in a real catalogue: about 40% five-star, 30% four, 15% three, 10% two and 5% one. About 1 in 5 reviews is a rating with no comment, and review dates are spread over the last 150 days. The comments are generic phrases, not written about each product. Who reviews, the rating and the comment are all derived from the product name, so the same products always get the same reviews. With the current data this adds 525 reviews, an average of about 3.9 stars.
 
 ```
 seeds/
 ├── data/
-│   └── products.json   # seed data, one file per dataset
+│   ├── products.json   # seed data, one file per dataset
+│   └── users.json      # demo users (name and email)
 ├── products.py                     # seed_products(db): loads the JSON, inserts new rows
+├── users.py                        # seed_users(db) and DEMO_PASSWORD
+├── reviews.py                      # seed_reviews(db): generates the demo reviews
 └── run.py                          # entry point: python -m seeds.run
 ```
+
+Tests for the seeders are in `tests/integration/test_seeds.py`.
 
 ## Project structure
 

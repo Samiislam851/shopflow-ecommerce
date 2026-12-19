@@ -37,6 +37,13 @@ def test_access_token_lives_five_minutes():
     assert payload["exp"] - payload["iat"] == 5 * 60
 
 
+def test_access_token_carries_the_role():
+    key = settings.access_token_secret_key
+    assert jwt.decode(create_access_token(1), key, algorithms=[ALGORITHM])["role"] == "user"
+    admin = create_access_token(1, role="admin")
+    assert jwt.decode(admin, key, algorithms=[ALGORITHM])["role"] == "admin"
+
+
 def test_access_token_round_trip_returns_user_id():
     assert decode_access_token(create_access_token(42)) == 42
 

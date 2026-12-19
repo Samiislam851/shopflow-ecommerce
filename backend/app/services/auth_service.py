@@ -45,7 +45,7 @@ class AuthService:
         except IntegrityError:  # the unique index on users.email decides, so races are safe
             self.db.rollback()
             raise ConflictError("Email already registered") from None
-        tokens = self._start_session(user.id)
+        tokens = self._start_session(user.id, user.role)
         self.db.commit()
         return tokens
 
@@ -56,7 +56,7 @@ class AuthService:
             raise UnauthorizedError("Invalid email or password")
         if not verify_password(password, user.password_hash):
             raise UnauthorizedError("Invalid email or password")
-        tokens = self._start_session(user.id)
+        tokens = self._start_session(user.id, user.role)
         self.db.commit()
         return tokens
 
@@ -71,7 +71,10 @@ class AuthService:
         session = self.sessions.get_active_by_token_hash(hash_refresh_token(refresh_token), now)
         if session is None or not self.sessions.revoke(session.id, now):
             raise UnauthorizedError("Invalid or expired refresh token")
-        tokens = self._start_session(session.user_id)
+        user = self.users.get(session.user_id)
+        if user is None:
+            raise UnauthorizedError("Invalid or expired refresh token")
+        tokens = self._start_session(user.id, user.role)
         self.db.commit()
         return tokens
 
@@ -83,7 +86,7 @@ class AuthService:
             self.sessions.revoke(session.id, now)
             self.db.commit()
 
-    def _start_session(self, user_id: int) -> AuthTokens:
+    def _start_session(self, user_id: int, role: str) -> AuthTokens:
         now = datetime.now(UTC)
         refresh_token = create_refresh_token(user_id, now)
         self.sessions.add(
@@ -94,5 +97,5 @@ class AuthService:
             )
         )
         return AuthTokens(
-            access_token=create_access_token(user_id, now), refresh_token=refresh_token
+            access_token=create_access_token(user_id, now, role), refresh_token=refresh_token
         )
