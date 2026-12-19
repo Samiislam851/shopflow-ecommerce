@@ -11,6 +11,7 @@ export interface Product {
   category: CategoryId;
   name?: string | null;
   description?: string | null;
+  brand?: string | null;
   /** Price in whole taka. `null`/`undefined` means "not available" (can't be bought). */
   price?: number | null;
   image?: string | null;
@@ -18,6 +19,40 @@ export interface Product {
   tint?: string | null;
   /** `undefined` = availability unknown. */
   inStock?: boolean;
+  createdAt: string;
+}
+
+export interface ProductImageData {
+  url: string;
+  /** `null` = shown for every variant. */
+  variantId: number | null;
+}
+
+export interface ProductVariant {
+  id: number;
+  name: string;
+  color: string | null;
+  /** Whole taka, already resolved by the backend. */
+  price: number;
+  stock: number;
+}
+
+/** A single product page: the product plus its gallery, variants and rating summary. */
+export interface ProductDetail extends Product {
+  images: ProductImageData[];
+  variants: ProductVariant[];
+  averageRating: number | null;
+  reviewCount: number;
+  /** How many customers have it on their wishlist (0 or missing = nobody). */
+  wishlistCount?: number;
+}
+
+export interface Review {
+  id: number;
+  /** Already masked by the backend, e.g. "si***". */
+  author: string;
+  rating: number;
+  comment: string | null;
   createdAt: string;
 }
 

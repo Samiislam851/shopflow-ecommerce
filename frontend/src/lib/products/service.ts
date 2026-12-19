@@ -1,5 +1,5 @@
 import { PAGE_SIZE } from "./options";
-import type { Product, ProductListResult, ProductQuery } from "./types";
+import type { Product, ProductDetail, ProductListResult, ProductQuery, Review } from "./types";
 
 /** Backend base URL. Products are fetched on the server, so no CORS setup is needed. */
 export const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000/api/v1";
@@ -10,6 +10,7 @@ interface ApiProduct {
   name: string;
   description: string | null;
   category: string | null;
+  brand: string | null;
   price: number;
   stock: number;
   image_url: string | null;
@@ -22,6 +23,7 @@ function toProduct(p: ApiProduct): Product {
     name: p.name,
     description: p.description,
     category: p.category ?? "",
+    brand: p.brand,
     price: p.price,
     image: p.image_url,
     inStock: p.stock > 0,
@@ -60,11 +62,48 @@ export async function getProducts(
   };
 }
 
+/**
+ * The list returns small thumbnails. Both image hosts serve the same picture in a
+ * larger size when the size in the URL changes (Rokomari 130X186 -> 260X372,
+ * Startech 228x228 -> 500x500), so the product page asks for those.
+ */
+function largeImage(url: string): string {
+  return url.replace("/130X186/", "/260X372/").replace("-228x228.", "-500x500.");
+}
+
 /** GET /products/{id}. Returns null when the product doesn't exist, so the page can show a 404. */
-export async function getProduct(id: string): Promise<Product | null> {
+export async function getProduct(id: string): Promise<ProductDetail | null> {
   if (!/^\d{1,10}$/.test(id)) return null;
   const res = await fetch(`${API_URL}/products/${id}`, { cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Product request failed (${res.status})`);
-  return toProduct(await res.json());
+  const data = await res.json();
+
+  const product = toProduct(data);
+  return {
+    ...product,
+    image: product.image && largeImage(product.image),
+    images: data.images.map((i: { url: string; variant_id: number | null }) => ({
+      url: largeImage(i.url),
+      variantId: i.variant_id,
+    })),
+    variants: data.variants,
+    averageRating: data.average_rating,
+    reviewCount: data.review_count,
+    wishlistCount: data.wishlist_count,
+  };
+}
+
+/** GET /products/{id}/reviews, newest first (the backend's largest page). */
+export async function getReviews(id: string): Promise<Review[]> {
+  const res = await fetch(`${API_URL}/products/${id}/reviews?page_size=50`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Reviews request failed (${res.status})`);
+  const data = await res.json();
+  return data.items.map((r: { id: number; author: string; rating: number; comment: string | null; created_at: string }) => ({
+    id: r.id,
+    author: r.author,
+    rating: r.rating,
+    comment: r.comment,
+    createdAt: r.created_at,
+  }));
 }
