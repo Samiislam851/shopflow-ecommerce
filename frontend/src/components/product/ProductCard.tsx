@@ -15,7 +15,7 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
   const isList = layout === "list";
 
   return (
-    <article className={isList ? "relative flex gap-4 sm:gap-6" : "relative flex h-full flex-col"}>
+    <article className={isList ? "group relative flex gap-4 sm:gap-6" : "group relative flex h-full flex-col"}>
       <div className={`relative ${isList ? "w-32 shrink-0 sm:w-48" : ""}`}>
         <Link href={`/products/${product.id}`} tabIndex={-1} aria-hidden>
           <ProductImage product={product} />
@@ -28,8 +28,8 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
           <ProductDetails product={product} />
           <ProductPrice price={product.price} />
         </div>
-        <div className={`relative z-10 flex w-full justify-center ${isList ? "mt-3 max-w-xs" : "mt-auto pt-2"}`}>
-          <AddToCartButton product={product} />
+        <div className={`relative z-10 flex w-36 justify-center ${isList ? "mt-3" : "mt-auto pt-2"}`}>
+          <AddToCartButton product={product} outline />
         </div>
       </div>
     </article>

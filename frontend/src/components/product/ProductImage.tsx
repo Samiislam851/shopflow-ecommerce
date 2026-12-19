@@ -26,7 +26,7 @@ export function ProductImage({
 
   return (
     <div
-      className={`relative aspect-square overflow-hidden rounded-2xl bg-slate-100 ${className}`}
+      className={`relative aspect-square overflow-hidden rounded-2xl border border-slate-200 ${className}`}
       style={src ? undefined : { backgroundColor: `${tint}55` }}
     >
       {src ? (
@@ -35,7 +35,7 @@ export function ProductImage({
           alt={product.name ?? "Product image"}
           fill
           sizes={sizes}
-          className="object-contain p-5"
+          className="object-contain p-5 transition-transform duration-300 ease-out group-hover:scale-105"
           onError={() => setFailedSrc(src)}
         />
       ) : (

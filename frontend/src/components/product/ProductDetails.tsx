@@ -6,8 +6,8 @@ export function ProductDetails({ product }: { product: Product }) {
   const name = product.name?.trim() || FALLBACK_NAME;
   return (
     <div className="min-w-0">
-      <h3 title={name} className="line-clamp-2 text-sm leading-snug text-slate-700">
-        <Link href={`/products/${product.id}`} className="hover:text-blue-700 hover:underline after:absolute after:inset-0">
+      <h3 title={name} className="line-clamp-2 text-base leading-snug font-bold text-slate-800">
+        <Link href={`/products/${product.id}`} className="after:absolute after:inset-0">
           {name}
         </Link>
       </h3>

@@ -37,7 +37,7 @@ export function ProductOverview({ product }: { product: ProductDetail }) {
 
   return (
     <div className="mt-6 grid gap-8 md:grid-cols-2 lg:gap-14">
-      <div>
+      <div className="md:mx-auto md:w-[70%]">
         <ProductImage product={{ ...product, image: shownImage }} sizes="(min-width: 768px) 50vw, 100vw" />
         {gallery.length > 1 && (
           <div className="mt-3 flex gap-2">
@@ -50,7 +50,7 @@ export function ProductOverview({ product }: { product: ProductDetail }) {
                 onClick={() => setImageIndex(index)}
                 className={`w-16 overflow-hidden rounded-lg border-2 ${index === imageIndex ? "border-blue-600" : "border-transparent"}`}
               >
-                <ProductImage product={{ ...product, image: image.url }} sizes="64px" className="rounded-none" />
+                <ProductImage product={{ ...product, image: image.url }} sizes="64px" className="rounded-none border-0" />
               </button>
             ))}
           </div>
@@ -95,7 +95,7 @@ export function ProductOverview({ product }: { product: ProductDetail }) {
         )}
 
         <div className="flex max-w-md gap-3">
-          <AddToCartButton product={cartItem} />
+          <AddToCartButton key={cartItem.id} product={cartItem} />
           <button
             type="button"
             aria-pressed={saved}
