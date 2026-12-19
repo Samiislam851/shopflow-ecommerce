@@ -2,7 +2,6 @@
 
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { SortDropdown } from "@/components/common/SortDropdown";
-import { ViewToggle } from "@/components/common/ViewToggle";
 import { FilterIcon } from "@/components/icons";
 import type { ProductQuery } from "@/lib/products/types";
 
@@ -46,7 +45,6 @@ export function ListingToolbar({
           )}
         </button>
         <SortDropdown value={query.sort} onChange={(sort) => onChange({ sort })} />
-        <ViewToggle value={query.view} onChange={(view) => onChange({ view, page: query.page })} />
       </div>
     </div>
   );

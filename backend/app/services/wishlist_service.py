@@ -17,7 +17,9 @@ class WishlistService:
     def list_items(self, user_id: int) -> list[WishlistItem]:
         items = [WishlistItem.model_validate(w) for w in self.wishlist.list_for_user(user_id)]
         summaries = self.products.get_rating_summaries([i.product.id for i in items])
+        counts = self.products.get_wishlist_counts([i.product.id for i in items])
         for item in items:
+            item.wishlist_count = counts.get(item.product.id, 0)
             if item.product.id in summaries:
                 item.product.average_rating, item.product.review_count = summaries[item.product.id]
         return items

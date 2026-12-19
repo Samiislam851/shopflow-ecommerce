@@ -75,6 +75,8 @@ class ProductVariantOut(BaseModel):
 class ProductDetail(ProductOut):
     images: list[ProductImageOut] = []
     variants: list[ProductVariantOut] = []
+    # How many users have it on their wishlist.
+    wishlist_count: int = 0
 
 
 class ProductPage(BaseModel):

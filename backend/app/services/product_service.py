@@ -27,6 +27,7 @@ class ProductService:
             raise NotFoundError("Product not found")
         detail = ProductDetail.model_validate(product)
         self._add_ratings([detail])
+        detail.wishlist_count = self.repository.get_wishlist_counts([product_id]).get(product_id, 0)
         return detail
 
     def _add_ratings(self, items: list[ProductOut]) -> None:

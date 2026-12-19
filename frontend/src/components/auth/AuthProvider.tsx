@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { fetchMe, logout, type User } from "@/lib/auth/service";
+import { clearWishlist, loadWishlist } from "@/hooks/use-wishlist";
 import { onAuthChange, readToken, setSessionExpiredHandler } from "@/lib/auth/session";
 
 type Status = "loading" | "authenticated" | "unauthenticated";
@@ -80,6 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       else if (statusRef.current !== "authenticated") void signIn();
     });
   }, [signIn]);
+
+  useEffect(() => {
+    if (state.status === "authenticated") void loadWishlist();
+    else if (state.status === "unauthenticated") clearWishlist();
+  }, [state.status]);
 
   // The refresh failed for good. Only someone who was signed in is sent to the login page.
   useEffect(() => {

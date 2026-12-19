@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { CategoryNavigation } from "@/components/layout/CategoryNavigation";
 import { Header } from "@/components/layout/Header";
+import { WishlistNotice } from "@/components/product/WishlistNotice";
 import { getCategories } from "@/lib/products/categories";
 
 async function Categories() {
@@ -27,6 +28,7 @@ export default function StorefrontLayout({ children }: { children: ReactNode }) 
       <main id="main" className="flex-1">
         {children}
       </main>
+      <WishlistNotice />
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toggleWishlist, useWishlist } from "@/hooks/use-wishlist";
 import { FALLBACK_NAME, formatPrice } from "@/lib/format";
 import type { Product, ProductDetail } from "@/lib/products/types";
@@ -9,13 +10,15 @@ import { ProductImage } from "./ProductImage";
 import { ProductZoomImage } from "./ProductZoomImage";
 import { ProductPrice } from "./ProductPrice";
 import { Stars } from "./Stars";
+import { WishlistCount } from "./WishlistCount";
 
 /** Gallery, variant choice, price, stock and the cart / wishlist buttons. */
 export function ProductOverview({ product }: { product: ProductDetail }) {
   const { variants, images, wishlistCount = 0 } = product;
   const [variantId, setVariantId] = useState(() => (variants.find((v) => v.stock > 0) ?? variants[0])?.id);
   const [imageIndex, setImageIndex] = useState(0);
-  const { has } = useWishlist();
+  const { has, ready } = useWishlist();
+  const router = useRouter();
 
   const variant = variants.find((v) => v.id === variantId);
   const name = product.name?.trim() || FALLBACK_NAME;
@@ -100,17 +103,17 @@ export function ProductOverview({ product }: { product: ProductDetail }) {
           <button
             type="button"
             aria-pressed={saved}
-            onClick={() => toggleWishlist(product)}
-            className="h-9 w-full min-w-0 rounded-lg border border-blue-600 px-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50 sm:px-3"
+            disabled={!ready}
+            onClick={async () => {
+              await toggleWishlist(product);
+              router.refresh(); // the "users want it" count comes from the server
+            }}
+            className="h-9 w-full min-w-0 rounded-lg border border-blue-600 px-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50 disabled:cursor-wait disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-transparent sm:px-3"
           >
             {saved ? "Remove from wishlist" : "Add to wishlist"}
           </button>
         </div>
-        {wishlistCount > 0 && (
-          <p className="text-sm text-slate-600">
-            {wishlistCount} {wishlistCount === 1 ? "user wants" : "users want"} it
-          </p>
-        )}
+        <WishlistCount count={wishlistCount} />
 
         {product.description && <p className="whitespace-pre-line text-slate-600">{product.description}</p>}
       </div>

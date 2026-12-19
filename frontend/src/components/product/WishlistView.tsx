@@ -1,12 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { primaryButton, StateMessage } from "@/components/common/StateMessage";
-import { useWishlist } from "@/hooks/use-wishlist";
-import { ProductGrid } from "./ProductGrid";
+import { primaryButton, secondaryButton, StateMessage } from "@/components/common/StateMessage";
+import { loadWishlist, useWishlist } from "@/hooks/use-wishlist";
+import { WishlistRow } from "./WishlistRow";
 
 export function WishlistView() {
-  const { items } = useWishlist();
+  const { items, loaded, failed } = useWishlist();
+
+  if (failed) {
+    return (
+      <StateMessage variant="error" title="Couldn't load your wishlist" description="Check your connection and try again.">
+        <button type="button" onClick={() => void loadWishlist()} className={secondaryButton}>
+          Try again
+        </button>
+      </StateMessage>
+    );
+  }
+  if (!loaded) return <p role="status" className="text-sm text-slate-500">Loading your wishlist…</p>;
 
   if (items.length === 0) {
     return (
@@ -25,9 +36,15 @@ export function WishlistView() {
   return (
     <>
       <p className="mb-6 text-sm text-slate-500">
-        {items.length} saved item{items.length === 1 ? "" : "s"}. Saved on this device until accounts are available.
+        {items.length} saved item{items.length === 1 ? "" : "s"}.
       </p>
-      <ProductGrid products={items} />
+      <ul className="divide-y divide-slate-200 border-y border-slate-200">
+        {items.map((product) => (
+          <li key={product.id}>
+            <WishlistRow product={product} />
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

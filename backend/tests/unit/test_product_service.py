@@ -24,6 +24,9 @@ class FakeProductRepository:
     def get_rating_summaries(self, product_ids):
         return {}
 
+    def get_wishlist_counts(self, product_ids):
+        return {}
+
     def list_categories(self):
         return ["A"]
 

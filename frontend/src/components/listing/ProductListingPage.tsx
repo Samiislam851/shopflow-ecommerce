@@ -14,7 +14,7 @@ import { ListingToolbar } from "./ListingToolbar";
 
 /**
  * Client shell for the listing. The server page fetches `result` for the URL's
- * query; this component owns the interactions (filters, sort, view) and turns
+ * query; this component owns the interactions (filters, sort) and turns
  * them back into URL changes.
  */
 export function ProductListingPage({ result }: { result: ProductListResult }) {
@@ -68,7 +68,7 @@ export function ProductListingPage({ result }: { result: ProductListResult }) {
               </StateMessage>
             ) : (
               <>
-                <ProductGrid products={result.items} layout={query.view} />
+                <ProductGrid products={result.items} />
                 <Pagination query={query} page={result.page} totalPages={result.totalPages} />
               </>
             )}

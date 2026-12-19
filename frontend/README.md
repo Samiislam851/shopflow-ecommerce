@@ -20,6 +20,13 @@ yarn test       # Jest test
 
 The backend API is documented in [`../backend/README.md`](../backend/README.md).
 
+## Environment
+
+Copy `.env.example` to `.env.local` (or `.env`) and set:
+
+- `API_URL`: where the backend runs (default `http://127.0.0.1:8000/api/v1`).
+- `ACCESS_TOKEN_SECRET_KEY`: **must equal the backend's** `ACCESS_TOKEN_SECRET_KEY`. `src/proxy.ts` uses it to check the login cookie before `/account`, `/wishlist` and `/admin` open. With a different value every login is rejected: the cookie is dropped and you land on the login page with a "session expired" notice (the server log says why). Restart `yarn dev` after changing it.
+
 ## Project structure
 
 ```

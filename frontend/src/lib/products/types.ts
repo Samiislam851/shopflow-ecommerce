@@ -25,6 +25,12 @@ export interface Product {
   createdAt: string;
 }
 
+/** A product on the wishlist: when it was saved and how many users (you included) saved it. */
+export interface SavedProduct extends Product {
+  addedAt?: string;
+  wishlistCount?: number;
+}
+
 export interface ProductImageData {
   url: string;
   /** `null` = shown for every variant. */
@@ -62,8 +68,6 @@ export interface Review {
 /** Same values as the backend's `sort` parameter. */
 export type SortId = "newest" | "price_asc" | "price_desc" | "name_asc";
 
-export type ViewMode = "grid" | "list";
-
 export interface ProductQuery {
   q: string;
   category: CategoryId; // "all" = no category filter
@@ -72,7 +76,6 @@ export interface ProductQuery {
   inStock: boolean;
   sort: SortId;
   page: number;
-  view: ViewMode;
 }
 
 export interface ProductListResult {

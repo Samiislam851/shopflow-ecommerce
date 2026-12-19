@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Product, ViewMode } from "@/lib/products/types";
+import type { Product } from "@/lib/products/types";
 import { AddToCartButton } from "./AddToCartButton";
 import { ProductDetails } from "./ProductDetails";
 import { ProductImage } from "./ProductImage";
@@ -9,22 +9,19 @@ import { WishlistButton } from "./WishlistButton";
 
 interface ProductCardProps {
   product: Product;
-  layout?: ViewMode;
 }
 
-export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
-  const isList = layout === "list";
-
+export function ProductCard({ product }: ProductCardProps) {
   return (
-    <article className={isList ? "group relative flex gap-4 sm:gap-6" : "group relative flex h-full flex-col"}>
-      <div className={`relative ${isList ? "w-32 shrink-0 sm:w-48" : ""}`}>
+    <article className="group relative flex h-full flex-col">
+      <div className="relative">
         <Link href={`/products/${product.id}`} tabIndex={-1} aria-hidden>
           <ProductImage product={product} />
         </Link>
         <WishlistButton product={product} className="absolute top-3 right-3 z-10" />
       </div>
 
-      <div className={`flex min-w-0 flex-1 flex-col ${isList ? "justify-between py-1" : "mt-3 gap-1"} items-center text-center`}>
+      <div className="mt-3 flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
         <div className="w-full space-y-1">
           <ProductDetails product={product} />
           {product.averageRating != null && !!product.reviewCount && (
@@ -34,7 +31,7 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
           )}
           <ProductPrice price={product.price} />
         </div>
-        <div className={`relative z-10 flex w-36 justify-center ${isList ? "mt-3" : "mt-auto pt-2"}`}>
+        <div className="relative z-10 mt-auto flex w-36 justify-center pt-2">
           <AddToCartButton product={product} outline />
         </div>
       </div>

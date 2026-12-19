@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { primaryButton } from "@/components/common/StateMessage";
+import { readToken } from "@/lib/auth/session";
 import { getSafeRedirect, withRedirect } from "@/lib/auth/redirect";
 import { login, type AuthError } from "@/lib/auth/service";
 import { PASSWORD_MAX_LENGTH, validateLogin, type AuthErrors } from "@/lib/auth/validation";
@@ -21,8 +22,11 @@ export function LoginForm() {
 
   // Signed in (just now, or already): go where the user was headed.
   useEffect(() => {
-    if (status === "authenticated") router.replace(redirectTo);
-  }, [status, redirectTo, router]);
+    if (status !== "authenticated") return;
+    // No token cookie means the server turned it away (see proxy.ts): stay here and sign in again.
+    if (readToken()) router.replace(redirectTo);
+    else void signIn();
+  }, [status, redirectTo, router, signIn]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

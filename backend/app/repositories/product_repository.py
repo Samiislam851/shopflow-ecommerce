@@ -1,7 +1,7 @@
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Product, ProductVariant, Review
+from app.models import Product, ProductVariant, Review, Wishlist
 from app.schemas.product import ProductQuery
 
 SORT_ORDER = {
@@ -65,6 +65,16 @@ class ProductRepository:
             .group_by(Review.product_id)
         )
         return {pid: (round(float(avg), 1), count) for pid, avg, count in self.db.execute(stmt)}
+
+    def get_wishlist_counts(self, product_ids: list[int]) -> dict[int, int]:
+        """How many users have each product on their wishlist, in one query.
+        Products nobody saved are absent from the result."""
+        stmt = (
+            select(Wishlist.product_id, func.count(Wishlist.id))
+            .where(Wishlist.product_id.in_(product_ids))
+            .group_by(Wishlist.product_id)
+        )
+        return dict(self.db.execute(stmt).all())
 
     def list_categories(self) -> list[str]:
         stmt = (

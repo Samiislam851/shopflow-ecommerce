@@ -263,6 +263,7 @@ Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages n
 | --- | --- |
 | `images` | Gallery, ordered by `position` (0 = main). Each has `url`, `position` and `variant_id` (null = shared by the whole product) |
 | `variants` | `{id, name, color, price, stock}`, ordered by `position`. `price` is already resolved: the variant's own, or the product's when it has none |
+| `wishlist_count` | How many users have the product on their wishlist (0 when nobody) |
 
 **Stock.** With variants, `stock` (here and in the list) is the **sum of the variants' stock** and the product's own `stock` is ignored. Without variants it is the product's own `stock`. The price filter and sort use the product's `price` (treat it as the base price).
 
@@ -339,7 +340,7 @@ curl "http://127.0.0.1:8000/api/v1/products/1"
 | PUT | `/api/v1/wishlist/{product_id}` | role `user` | 204, also when already saved | 404 unknown product; 422 bad id |
 | DELETE | `/api/v1/wishlist/{product_id}` | role `user` | 204, also when not saved | 422 bad id |
 
-Each item is `{"product": {...}, "added_at": "..."}`. The product is read live, so `price` and `stock` (the variant total when the product has variants) are current on every request.
+Each item is `{"product": {...}, "added_at": "...", "wishlist_count": 2}`. `wishlist_count` is how many users (you included) have that product saved. The product is read live, so `price` and `stock` (the variant total when the product has variants) are current on every request.
 
 The list is private. The owner is always the access token's user, never an id sent by the client, and every query is filtered by that user. The no-duplicates rule is enforced by the database (`(user_id, product_id)` is unique), so saving twice, even in two overlapping requests, leaves one row. Admins have no wishlist and get **403**; not signed in is **401**.
 

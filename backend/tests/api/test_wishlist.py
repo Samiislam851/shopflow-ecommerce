@@ -51,6 +51,25 @@ def test_saving_twice_keeps_one_row(client, product, make_user, db_session):
     assert db_session.query(Wishlist).count() == 1
 
 
+def test_the_list_and_the_product_page_count_everyone_who_saved_it(client, product, other_product, make_user):
+    a = as_user(make_user("a@example.com"))
+    b = as_user(make_user("b@example.com"))
+    client.put(f"{URL}/{product.id}", headers=a)
+    client.put(f"{URL}/{product.id}", headers=b)
+    client.put(f"{URL}/{other_product.id}", headers=a)
+
+    counts = {i["product"]["id"]: i["wishlist_count"] for i in client.get(URL, headers=a).json()}
+    assert counts == {product.id: 2, other_product.id: 1}  # your own save counts too
+    assert client.get(f"/api/v1/products/{product.id}").json()["wishlist_count"] == 2
+
+    client.delete(f"{URL}/{product.id}", headers=b)
+    assert client.get(f"/api/v1/products/{product.id}").json()["wishlist_count"] == 1
+
+
+def test_a_product_nobody_saved_has_a_count_of_zero(client, product):
+    assert client.get(f"/api/v1/products/{product.id}").json()["wishlist_count"] == 0
+
+
 def test_removing_something_not_saved_is_204(client, product, make_user):
     assert client.delete(f"{URL}/{product.id}", headers=as_user(make_user())).status_code == 204
 

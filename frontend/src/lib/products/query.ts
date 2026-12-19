@@ -1,5 +1,5 @@
 import { MAX_INT, SORT_OPTIONS } from "./options";
-import type { ProductQuery, SortId, ViewMode } from "./types";
+import type { ProductQuery, SortId } from "./types";
 
 type ParamSource = Pick<URLSearchParams, "get" | "getAll">;
 type RawSearchParams = Record<string, string | string[] | undefined>;
@@ -14,7 +14,6 @@ export const DEFAULT_QUERY: ProductQuery = {
   inStock: false,
   sort: "newest",
   page: 1,
-  view: "grid",
 };
 
 function toSource(raw: ParamSource | RawSearchParams): ParamSource {
@@ -43,7 +42,6 @@ export function parseQuery(raw: ParamSource | RawSearchParams): ProductQuery {
 
   const category = source.get("category");
   const sort = source.get("sort");
-  const view = source.get("view");
   const page = Number.parseInt(source.get("page") ?? "1", 10);
 
   let minPrice = parsePrice(source.get("minPrice"));
@@ -63,7 +61,6 @@ export function parseQuery(raw: ParamSource | RawSearchParams): ProductQuery {
       ? (sort as SortId)
       : DEFAULT_QUERY.sort,
     page: Number.isFinite(page) && page > 0 ? Math.min(page, MAX_INT) : 1,
-    view: (view === "list" ? "list" : "grid") satisfies ViewMode,
   };
 }
 
@@ -77,7 +74,6 @@ export function buildSearchParams(query: ProductQuery): URLSearchParams {
   if (query.inStock) params.set("inStock", "1");
   if (query.sort !== DEFAULT_QUERY.sort) params.set("sort", query.sort);
   if (query.page > 1) params.set("page", String(query.page));
-  if (query.view !== DEFAULT_QUERY.view) params.set("view", query.view);
   return params;
 }
 
@@ -93,7 +89,7 @@ export function countActiveFilters(query: ProductQuery): number {
   return count;
 }
 
-/** Resets every filter but keeps search, category, sort and view. */
+/** Resets every filter but keeps search, category and sort. */
 export function clearFilters(query: ProductQuery): ProductQuery {
   return {
     ...query,

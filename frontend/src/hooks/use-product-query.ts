@@ -6,7 +6,7 @@ import { buildHref, clearFilters, parseQuery } from "@/lib/products/query";
 import type { ProductQuery } from "@/lib/products/types";
 
 /**
- * The listing state (search, filters, sort, page, view) lives in the URL, so
+ * The listing state (search, filters, sort, page) lives in the URL, so
  * it survives refresh, back/forward and can be shared as a link. Changing it
  * navigates; the server component re-renders with the new results.
  */

@@ -19,7 +19,7 @@ interface ApiProduct {
   created_at: string;
 }
 
-function toProduct(p: ApiProduct): Product {
+export function toProduct(p: ApiProduct): Product {
   return {
     id: String(p.id),
     name: p.name,

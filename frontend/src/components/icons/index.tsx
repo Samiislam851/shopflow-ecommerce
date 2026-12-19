@@ -72,22 +72,6 @@ export const SwapIcon = (p: IconProps) => (
   </Svg>
 );
 
-export const GridIcon = (p: IconProps) => (
-  <Svg {...p}>
-    <rect x="4" y="4" width="6.500" height="6.500" rx="1.500" />
-    <rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500" />
-    <rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500" />
-    <rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500" />
-  </Svg>
-);
-
-export const ListIcon = (p: IconProps) => (
-  <Svg {...p}>
-    <rect x="4" y="4.500" width="16" height="5" rx="1.500" />
-    <rect x="4" y="14.500" width="16" height="5" rx="1.500" />
-  </Svg>
-);
-
 export const CloseIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="m6 6 12 12M18 6 6 18" />

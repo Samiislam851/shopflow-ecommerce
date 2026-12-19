@@ -11,3 +11,5 @@ class WishlistItem(BaseModel):
     # The product is read live, so price and stock are always current.
     product: ProductOut
     added_at: datetime = Field(validation_alias="created_at")
+    # How many users, you included, have this product on their wishlist.
+    wishlist_count: int = 0

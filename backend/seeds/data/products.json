@@ -1890,37 +1890,6 @@
     ]
   },
   {
-    "name": "iPhone 18 Pro Max",
-    "description": "iPhone 18 Pro Max. Display: 6.9\" LTPO Super Retina XDR OLED, 120Hz, HDR10, Dolby Vision. Processor: A20 Pro Chip (2nm), 6-core CPU, 7-Core GPU. Camera: Triple 48MP + 48MP + 48MP on Back, 18MP on Front. Features: Face ID, USB Type-C, IP68, MagSafe Wireless Charging.",
-    "category": "Phone, Tab and Accessories",
-    "brand": "Apple",
-    "price": 245000,
-    "stock": 87,
-    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/apple/iphone-18-pro-max/18-pro-max-burgundy-official-04-228x228.webp",
-    "images": [
-      "https://www.startech.com.bd/image/cache/catalog/mobile/apple/iphone-18-pro-max/18-pro-max-burgundy-official-04-228x228.webp",
-      "https://www.startech.com.bd/image/cache/catalog/mobile/apple/iphone-18-pro-max/18-pro-max-silver-official-02-228x228.webp"
-    ],
-    "variants": [
-      {
-        "name": "256GB",
-        "color": "Black Titanium",
-        "stock": 12
-      },
-      {
-        "name": "256GB",
-        "color": "Natural Titanium",
-        "stock": 8
-      },
-      {
-        "name": "512GB",
-        "color": "Black Titanium",
-        "stock": 5,
-        "price": 275000
-      }
-    ]
-  },
-  {
     "name": "ZTE nubia A36",
     "description": "ZTE nubia A36. Display: 6.75 inches HD+ 90Hz IPS LCD Display. Processor: Unisoc T7200 (12 nm). Camera: Dual 13 on Rear, 5 MP on Front. Features: 5000mAh Battery, Type-C Charging.",
     "category": "Phone, Tab and Accessories",
@@ -2217,6 +2186,37 @@
       "https://www.startech.com.bd/image/cache/catalog/mobile/tecno/spark-50c/spark-50c-eclipse-black-official-01-228x228.webp",
       "https://www.startech.com.bd/image/cache/catalog/mobile/tecno/spark-50c/spark-50c-basalt-titanium-official-03-228x228.webp",
       "https://www.startech.com.bd/image/cache/catalog/mobile/tecno/spark-50c/spark-50c-forge-orange-official-04-228x228.webp"
+    ]
+  },
+  {
+    "name": "iPhone 18 Pro Max",
+    "description": "iPhone 18 Pro Max. Display: 6.9\" LTPO Super Retina XDR OLED, 120Hz, HDR10, Dolby Vision. Processor: A20 Pro Chip (2nm), 6-core CPU, 7-Core GPU. Camera: Triple 48MP + 48MP + 48MP on Back, 18MP on Front. Features: Face ID, USB Type-C, IP68, MagSafe Wireless Charging.",
+    "category": "Phone, Tab and Accessories",
+    "brand": "Apple",
+    "price": 245000,
+    "stock": 87,
+    "image_url": "https://www.startech.com.bd/image/cache/catalog/mobile/apple/iphone-18-pro-max/18-pro-max-burgundy-official-04-228x228.webp",
+    "images": [
+      "https://www.startech.com.bd/image/cache/catalog/mobile/apple/iphone-18-pro-max/18-pro-max-burgundy-official-04-228x228.webp",
+      "https://www.startech.com.bd/image/cache/catalog/mobile/apple/iphone-18-pro-max/18-pro-max-silver-official-02-228x228.webp"
+    ],
+    "variants": [
+      {
+        "name": "256GB",
+        "color": "Black Titanium",
+        "stock": 12
+      },
+      {
+        "name": "256GB",
+        "color": "Natural Titanium",
+        "stock": 8
+      },
+      {
+        "name": "512GB",
+        "color": "Black Titanium",
+        "stock": 5,
+        "price": 275000
+      }
     ]
   }
 ]
