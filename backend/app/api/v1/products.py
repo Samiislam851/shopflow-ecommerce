@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.dependencies import get_product_service
-from app.schemas.product import MAX_INT, ProductOut, ProductPage, ProductQuery
+from app.schemas.product import MAX_INT, ProductDetail, ProductPage, ProductQuery
 from app.services.product_service import ProductService
 
 router = APIRouter(prefix="/products", tags=["products"])
@@ -21,7 +21,7 @@ def list_categories(service: ProductServiceDep):
     return service.list_categories()
 
 
-@router.get("/{product_id}", response_model=ProductOut)
+@router.get("/{product_id}", response_model=ProductDetail)
 def get_product(
     product_id: Annotated[int, Path(ge=1, le=MAX_INT)], service: ProductServiceDep
 ):

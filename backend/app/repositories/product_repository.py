@@ -1,7 +1,7 @@
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Product
+from app.models import Product, ProductVariant, Review
 from app.schemas.product import ProductQuery
 
 SORT_ORDER = {
@@ -34,7 +34,14 @@ class ProductRepository:
         if query.max_price is not None:
             stmt = stmt.where(Product.price <= query.max_price)
         if query.in_stock:
-            stmt = stmt.where(Product.stock > 0)
+            # Products with variants are in stock when any variant is; others use own stock.
+            variants = select(ProductVariant.id).where(ProductVariant.product_id == Product.id)
+            stmt = stmt.where(
+                or_(
+                    and_(~exists(variants), Product.stock > 0),
+                    exists(variants.where(ProductVariant.stock > 0)),
+                )
+            )
 
         total = self.db.scalar(select(func.count()).select_from(stmt.subquery()))
 
@@ -48,6 +55,14 @@ class ProductRepository:
 
     def get(self, product_id: int) -> Product | None:
         return self.db.get(Product, product_id)
+
+    def get_rating_summary(self, product_id: int) -> tuple[float | None, int]:
+        average, count = self.db.execute(
+            select(func.avg(Review.rating), func.count(Review.id)).where(
+                Review.product_id == product_id
+            )
+        ).one()
+        return (round(float(average), 1) if average is not None else None), count
 
     def list_categories(self) -> list[str]:
         stmt = (

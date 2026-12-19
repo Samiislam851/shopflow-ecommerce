@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.cart import Cart
     from app.models.email_job import EmailJob
     from app.models.session import Session
+    from app.models.review import Review
     from app.models.wishlist import Wishlist
 
 
@@ -26,6 +27,9 @@ class User(Base):
     )
 
     sessions: Mapped[list[Session]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+    reviews: Mapped[list[Review]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
     wishlist_items: Mapped[list[Wishlist]] = relationship(

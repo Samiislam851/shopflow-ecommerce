@@ -56,6 +56,11 @@ erDiagram
     carts ||--o{ cart_items : contains
     products ||--o{ wishlists : "appears in"
     products ||--o{ cart_items : "appears in"
+    products ||--o{ product_images : "has gallery"
+    products ||--o{ product_variants : "comes in"
+    products ||--o{ reviews : "receives"
+    users ||--o{ reviews : writes
+    product_variants |o--o{ product_images : "optional image of"
 
     users {
         int id PK
@@ -75,10 +80,36 @@ erDiagram
         string name
         text description "nullable"
         string category "nullable"
+        string brand "nullable"
         int price "whole taka, >= 0"
         int stock ">= 0"
         string image_url "nullable"
         datetime created_at
+    }
+    product_images {
+        int id PK
+        int product_id FK "unique with position"
+        int variant_id FK "nullable, set null on delete"
+        string url
+        int position "0 = main image"
+    }
+    product_variants {
+        int id PK
+        int product_id FK "unique with name, color"
+        string name "e.g. 128GB"
+        string color "nullable"
+        int price "nullable = product price, >= 0"
+        int stock ">= 0"
+        int position
+    }
+    reviews {
+        int id PK
+        int product_id FK
+        int user_id FK "unique with product_id"
+        int rating "1 to 5"
+        text comment "nullable, max 1000 chars"
+        datetime created_at
+        datetime updated_at
     }
     wishlists {
         int id PK
@@ -143,12 +174,17 @@ A `shopflow.db` created by the old single-file app (since removed) has an incomp
 | `carts`      | `user_id` is unique, so each user has one cart      |
 | `cart_items` | `(cart_id, product_id)` is unique; `quantity > 0`   |
 | `products`   | `price >= 0` and `stock >= 0`                       |
+| `product_images` | `(product_id, position)` is unique              |
+| `product_variants` | `(product_id, name, color)` is unique; `stock >= 0`; `price` is null or `>= 0` |
+| `reviews`    | `(user_id, product_id)` is unique (one review per user per product); `rating` is 1 to 5 |
 
 ### Delete behavior
 
 - Deleting a **user** removes their sessions, wishlist entries, cart (and its items) and email jobs.
 - Deleting a **cart** removes its items.
-- Deleting a **product** removes it from wishlists and carts.
+- Deleting a **product** removes it from wishlists and carts, and removes its images, variants and reviews.
+- Deleting a **variant** keeps its images and detaches them from the variant (`variant_id` becomes null).
+- Deleting a **user** also removes their reviews.
 
 SQLite only enforces foreign keys when `PRAGMA foreign_keys=ON` is set on each connection. `app/core/database.py` does this.
 
@@ -174,7 +210,7 @@ Read-only. All routes are under `/api/v1` and need no authentication.
 | `category`  | none     | Exact match, as returned by `/categories`                                          |
 | `min_price` | none     | Whole taka, 0 to 2147483647, inclusive                                             |
 | `max_price` | none     | Whole taka, 0 to 2147483647, inclusive. Must not be less than `min_price`          |
-| `in_stock`  | `false`  | `true` returns only products with `stock > 0`. `false` applies no filter           |
+| `in_stock`  | `false`  | `true` returns products that are in stock: any variant has stock, or, with no variants, `stock > 0`. `false` applies no filter |
 | `sort`      | `newest` | `newest`, `price_asc`, `price_desc` or `name_asc`                                  |
 | `page`      | `1`      | 1 to 2147483647. A page past the end returns an empty `items` list, not an error   |
 | `page_size` | `12`     | 1 to 50                                                                            |
@@ -193,6 +229,7 @@ Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages n
       "name": "Mini Portable Fan Y09",
       "description": "Mini Portable Fan Y09 by Non-Brand.",
       "category": "Fan & Ventilator",
+      "brand": null,
       "price": 399,
       "stock": 25,
       "image_url": "https://rokbucket.rokomari.io/...",
@@ -206,7 +243,7 @@ Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages n
 }
 ```
 
-`total` counts all matches across pages. `total_pages` is `0` when nothing matches. `description`, `category` and `image_url` can be `null` for incomplete products, so the UI should handle that. `price` is whole taka.
+`total` counts all matches across pages. `total_pages` is `0` when nothing matches. `description`, `category`, `brand` and `image_url` can be `null` for incomplete products, so the UI should handle that. `price` is whole taka.
 
 ### Categories
 
@@ -218,7 +255,31 @@ Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages n
 
 ### Get one product
 
-`GET /api/v1/products/{id}` returns a single product object (same fields as an item above).
+`GET /api/v1/products/{id}` returns the fields of a list item plus:
+
+| Field | Meaning |
+| --- | --- |
+| `images` | Gallery, ordered by `position` (0 = main). Each has `url`, `position` and `variant_id` (null = shared by the whole product) |
+| `variants` | `{id, name, color, price, stock}`, ordered by `position`. `price` is already resolved: the variant's own, or the product's when it has none |
+| `average_rating` | Average of all review ratings to one decimal, or `null` with no reviews |
+| `review_count` | Number of reviews |
+
+**Stock.** With variants, `stock` (here and in the list) is the **sum of the variants' stock** and the product's own `stock` is ignored. Without variants it is the product's own `stock`. The price filter and sort use the product's `price` (treat it as the base price).
+
+## Reviews API
+
+| Method | Path | Auth | Success | Errors |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v1/products/{id}/reviews?page=&page_size=` | none | 200, newest first, `page_size` 1 to 50 (default 10) | 404 unknown product |
+| POST | `/api/v1/products/{id}/reviews` | user | 201 | 404 unknown product; 409 already reviewed; 422 |
+| PUT | `/api/v1/products/{id}/reviews/mine` | user | 200 | 404 no review of yours; 422 |
+| DELETE | `/api/v1/products/{id}/reviews/mine` | user | 204, also when there is nothing to delete | none |
+
+Body for POST and PUT: `{"rating": 1-5, "comment": "optional, max 1000 chars"}`. Each review shows a masked `author` (for example `al***`), never the email. The one-review rule is enforced by the database.
+
+> **Temporary authentication.** Until the auth dependency is built, the write endpoints read the user id from an `X-User-Id` header (`get_current_user_id` in `app/api/dependencies.py`). That is trivially spoofable and must be replaced by access-token verification before deployment. The routes do not change.
+
+Known limitation: a variant with no colour is not covered by the unique rule, because SQL treats NULLs as distinct. Variants are only created by the seed, so this cannot happen from the API.
 
 ### Errors
 

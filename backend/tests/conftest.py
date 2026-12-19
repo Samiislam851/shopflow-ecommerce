@@ -15,7 +15,7 @@ os.environ.update(
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -29,6 +29,11 @@ def db_session():
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
+
+    @event.listens_for(engine, "connect")
+    def _foreign_keys_on(dbapi_connection, _record):  # same as the app's engine
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
     Base.metadata.create_all(engine)
     with sessionmaker(bind=engine, autoflush=False)() as session:
         yield session
@@ -66,3 +71,17 @@ def products(db_session):
     db_session.add_all(rows)
     db_session.commit()
     return rows
+
+
+@pytest.fixture
+def make_user(db_session):
+    """Create a user row directly; returns a callable giving the user's id."""
+    from app.models import User
+
+    def _make(email: str = "a@example.com") -> int:
+        user = User(email=email, password_hash="x")
+        db_session.add(user)
+        db_session.commit()
+        return user.id
+
+    return _make

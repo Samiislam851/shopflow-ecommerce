@@ -21,6 +21,9 @@ class FakeProductRepository:
     def get(self, product_id):
         return next((p for p in self.products if p.id == product_id), None)
 
+    def get_rating_summary(self, product_id):
+        return None, 0
+
     def list_categories(self):
         return ["A"]
 

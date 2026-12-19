@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
 ProductSort = Literal["newest", "price_asc", "price_desc", "name_asc"]
 
@@ -42,10 +42,38 @@ class ProductOut(BaseModel):
     name: str
     description: str | None
     category: str | None
+    brand: str | None
     price: int
-    stock: int
+    # With variants this is the sum of their stock (Product.available_stock).
+    stock: int = Field(validation_alias=AliasChoices("available_stock", "stock"))
     image_url: str | None
     created_at: datetime
+
+
+class ProductImageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    url: str
+    position: int
+    variant_id: int | None
+
+
+class ProductVariantOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    color: str | None
+    # Resolved price: the variant's own, or the product's when it has none.
+    price: int = Field(validation_alias=AliasChoices("effective_price", "price"))
+    stock: int
+
+
+class ProductDetail(ProductOut):
+    images: list[ProductImageOut] = []
+    variants: list[ProductVariantOut] = []
+    average_rating: float | None = None
+    review_count: int = 0
 
 
 class ProductPage(BaseModel):
