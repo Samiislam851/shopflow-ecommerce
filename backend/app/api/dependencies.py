@@ -14,9 +14,11 @@ from app.repositories.product_repository import ProductRepository
 from app.repositories.review_repository import ReviewRepository
 from app.repositories.session_repository import SessionRepository
 from app.repositories.user_repository import UserRepository
+from app.repositories.wishlist_repository import WishlistRepository
 from app.services.auth_service import AuthService
 from app.services.product_service import ProductService
 from app.services.review_service import ReviewService
+from app.services.wishlist_service import WishlistService
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -81,7 +83,7 @@ def require_role(*roles: Role):
     return check
 
 
-# Only plain customers write reviews; admins can read them but not write.
+# Only plain customers write reviews or keep a wishlist; admins can read reviews only.
 CustomerUser = Annotated[User, Depends(require_role(Role.USER))]
 
 
@@ -95,3 +97,15 @@ def get_review_service(
     products: Annotated[ProductRepository, Depends(get_product_repository)],
 ) -> ReviewService:
     return ReviewService(db, reviews, products)
+
+
+def get_wishlist_repository(db: DbSession) -> WishlistRepository:
+    return WishlistRepository(db)
+
+
+def get_wishlist_service(
+    db: DbSession,
+    wishlist: Annotated[WishlistRepository, Depends(get_wishlist_repository)],
+    products: Annotated[ProductRepository, Depends(get_product_repository)],
+) -> WishlistService:
+    return WishlistService(db, wishlist, products)

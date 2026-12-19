@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (registers models on Base.metadata)
-from app.api.v1 import auth, products, reviews
+from app.api.v1 import auth, products, reviews, wishlist
 from app.core.config import settings
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 
@@ -20,6 +20,7 @@ if settings.cors_origins:
 
 app.include_router(products.router, prefix="/api/v1")
 app.include_router(reviews.router, prefix="/api/v1")
+app.include_router(wishlist.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 
 
