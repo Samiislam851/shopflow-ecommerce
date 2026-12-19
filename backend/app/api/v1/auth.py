@@ -2,10 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Response
 
-from app.api.dependencies import get_auth_service
+from app.api.dependencies import CurrentUser, get_auth_service
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedError
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from app.services.auth_service import AuthService, AuthTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -67,3 +67,8 @@ def logout(
         service.logout(refresh_token)
     response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
     response.headers["Cache-Control"] = "no-store"
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: CurrentUser):
+    return user

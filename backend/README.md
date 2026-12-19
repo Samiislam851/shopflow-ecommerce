@@ -277,7 +277,7 @@ Filters combine with AND. Ties in the chosen sort are broken by `id`, so pages n
 
 Body for POST and PUT: `{"rating": 1-5, "comment": "optional, max 1000 chars"}`. Each review shows a masked `author` (for example `al***`), never the email. The one-review rule is enforced by the database.
 
-> **Temporary authentication.** Until the auth dependency is built, the write endpoints read the user id from an `X-User-Id` header (`get_current_user_id` in `app/api/dependencies.py`). That is trivially spoofable and must be replaced by access-token verification before deployment. The routes do not change.
+The write endpoints need `Authorization: Bearer <access token>` (see Protecting routes). The reviewer is always the token's user, never an id sent by the client.
 
 Known limitation: a variant with no colour is not covered by the unique rule, because SQL treats NULLs as distinct. Variants are only created by the seed, so this cannot happen from the API.
 
@@ -347,6 +347,15 @@ Both carry `sub` (the user id), `iat` and `exp`. The refresh token also carries 
 | POST | `/api/v1/auth/login` | `{ "email", "password" }` | 200 + tokens | 401 `Invalid email or password`; 422 invalid input |
 | POST | `/api/v1/auth/refresh` | none (uses the cookie) | 200 + tokens | 401 missing, invalid, expired or already used token |
 | POST | `/api/v1/auth/logout` | none (uses the cookie) | 204, cookie cleared | none: always succeeds |
+| GET | `/api/v1/auth/me` | none (`Authorization: Bearer <access token>`) | 200 `{id, email, created_at}`: the profile of the signed-in user | 401 missing, malformed, expired or invalid token, or the account no longer exists |
+
+### Protecting routes
+
+`get_current_user` (and the `CurrentUser` alias) in `app/api/dependencies.py` is a FastAPI dependency, not global middleware, so it guards only the routes that declare it. It verifies the access token's signature and expiry, loads the user, and returns it. Every failure is `401` with `WWW-Authenticate: Bearer`; a refresh token is rejected here because it is signed with the other key. Add it to a route with `user: CurrentUser`.
+
+`/refresh` and `/logout` do not use it: they authenticate with the refresh cookie, so they still work after the access token has expired.
+
+Limitation: access tokens are stateless, so after sign-out an already issued access token works until it expires (5 minutes at most). Only the refresh token is revoked.
 
 Response body: `{ "access_token": "...", "token_type": "bearer", "expires_in": 300 }`, plus the `Set-Cookie` header.
 
@@ -397,7 +406,7 @@ How it is built: `api/v1/auth.py` (routes, cookie handling) calls `services/auth
 - **Whitespace.** Emails and passwords are trimmed of surrounding whitespace on both register and login.
 - **Sessions.** Revoked and expired `sessions` rows are kept; nothing deletes them.
 
-Not built yet: a `get_current_user` dependency to protect routes, refresh-token reuse detection, rate limiting, and the welcome email.
+Not built yet: refresh-token reuse detection, rate limiting, and the welcome email.
 
 ## Requirements coverage
 
@@ -419,7 +428,7 @@ How the backend covers `requirements.md`. "Frontend" means the API supports it b
 | Overlapping search requests | Product endpoints are read-only and stateless, so repeating or overlapping them is safe; the UI must ignore stale responses | Frontend |
 | Seed a varied catalog that demonstrates filters and several pages | 131 products, 7 categories, prices 44 to 17900, 11 pages at the default size. The 60 newest products have varied stock (5 sold out), so `in_stock` makes a visible difference | Covered |
 | Cart: add, remove, quantities, costs | No cart API. The cart lives in the browser and the UI computes costs from each product's `price` | Frontend |
-| Accounts: register, sign in, duplicate registration, password hashing, tokens | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout` (see Auth API) | Partly: route protection is not built |
+| Accounts: register, sign in, duplicate registration, password hashing, tokens | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout` (see Auth API) | Covered (`GET /auth/me` and the `get_current_user` dependency protect routes) |
 | Wishlist (private, no duplicates) | Not built | Not built |
 | Welcome email, Gmail provider, fake provider | Not built | Not built |
 | One Docker Compose command | Not built | Not built |

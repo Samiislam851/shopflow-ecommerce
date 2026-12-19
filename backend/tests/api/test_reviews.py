@@ -1,5 +1,7 @@
 import pytest
 
+from app.core.security import create_access_token
+
 from app.models import Product
 
 URL = "/api/v1/products/{}/reviews"
@@ -14,7 +16,7 @@ def product(db_session):
 
 
 def as_user(user_id):
-    return {"X-User-Id": str(user_id)}
+    return {"Authorization": f"Bearer {create_access_token(user_id)}"}
 
 
 def test_create_and_list_with_masked_author(client, product, make_user):
@@ -28,7 +30,7 @@ def test_create_and_list_with_masked_author(client, product, make_user):
     assert "alice" not in str(body)
 
 
-def test_writing_needs_a_user(client, product):
+def test_writing_needs_a_signed_in_user(client, product):
     assert client.post(URL.format(product.id), json={"rating": 5}).status_code == 401
     assert client.put(URL.format(product.id) + "/mine", json={"rating": 5}).status_code == 401
     assert client.delete(URL.format(product.id) + "/mine").status_code == 401

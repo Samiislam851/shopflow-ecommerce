@@ -1,9 +1,14 @@
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException
+import jwt
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.exceptions import UnauthorizedError
+from app.core.security import decode_access_token
+from app.models import User
 from app.repositories.product_repository import ProductRepository
 from app.repositories.review_repository import ReviewRepository
 from app.repositories.session_repository import SessionRepository
@@ -13,6 +18,9 @@ from app.services.product_service import ProductService
 from app.services.review_service import ReviewService
 
 DbSession = Annotated[Session, Depends(get_db)]
+
+# auto_error=False so a missing header gives our own 401 (same body as every other 401).
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_product_repository(db: DbSession) -> ProductRepository:
@@ -41,14 +49,24 @@ def get_auth_service(
     return AuthService(db, users, sessions)
 
 
-def get_current_user_id(x_user_id: Annotated[int | None, Header(ge=1)] = None) -> int:
-    """TEMPORARY stand-in until authentication is built: trusts an X-User-Id header.
+def get_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+) -> User:
+    """The user behind the `Authorization: Bearer <access token>` header, or 401."""
+    if credentials is None:
+        raise UnauthorizedError("Not authenticated")
+    try:
+        user_id = decode_access_token(credentials.credentials)
+    except (jwt.InvalidTokenError, ValueError):
+        raise UnauthorizedError("Invalid or expired token") from None
+    user = users.get(user_id)
+    if user is None:  # the account was deleted after the token was issued
+        raise UnauthorizedError("Invalid or expired token")
+    return user
 
-    Replace the body with access-token verification; the routes using it stay the same.
-    """
-    if x_user_id is None:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return x_user_id
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def get_review_repository(db: DbSession) -> ReviewRepository:
