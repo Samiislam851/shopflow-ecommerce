@@ -52,6 +52,12 @@ class ReviewService:
         self.db.commit()
         return self._out(review, self.db.get(User, user_id).email)
 
+    def get_mine(self, product_id: int, user_id: int) -> ReviewOut:
+        review = self.reviews.get_by_user(product_id, user_id)
+        if review is None:
+            raise NotFoundError("Review not found")
+        return self._out(review, self.db.get(User, user_id).email)
+
     def update(self, product_id: int, user_id: int, data: ReviewIn) -> ReviewOut:
         review = self.reviews.get_by_user(product_id, user_id)
         if review is None:

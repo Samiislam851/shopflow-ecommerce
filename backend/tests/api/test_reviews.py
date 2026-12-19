@@ -141,3 +141,35 @@ def test_signed_out_is_401_not_403(client, product):
 def test_forbidden_response_does_not_leak_details(client, product, admin_id):
     res = client.post(URL.format(product.id), json={"rating": 5}, headers=as_user(admin_id))
     assert res.json() == {"detail": "You do not have permission to do this"}
+
+
+# ---------- my review, and ratings in product lists ----------
+
+
+def test_get_my_review(client, product, make_user):
+    uid = make_user()
+    assert client.get(URL.format(product.id) + "/mine", headers=as_user(uid)).status_code == 404
+    client.post(URL.format(product.id), json={"rating": 4, "comment": "ok"}, headers=as_user(uid))
+    res = client.get(URL.format(product.id) + "/mine", headers=as_user(uid))
+    assert res.status_code == 200
+    assert (res.json()["rating"], res.json()["comment"]) == (4, "ok")
+
+
+def test_get_my_review_is_only_mine(client, product, make_user):
+    a, b = make_user("a@example.com"), make_user("b@example.com")
+    client.post(URL.format(product.id), json={"rating": 5}, headers=as_user(a))
+    assert client.get(URL.format(product.id) + "/mine", headers=as_user(b)).status_code == 404
+    assert client.get(URL.format(product.id) + "/mine").status_code == 401
+
+
+def test_product_list_shows_ratings(client, product, db_session, make_user):
+    from app.models import Product
+
+    unrated = Product(name="Unrated", price=1, stock=1)
+    db_session.add(unrated)
+    db_session.commit()
+    for i, rating in enumerate([5, 4, 4]):
+        client.post(URL.format(product.id), json={"rating": rating}, headers=as_user(make_user(f"u{i}@example.com")))
+    items = {i["id"]: i for i in client.get("/api/v1/products").json()["items"]}
+    assert (items[product.id]["average_rating"], items[product.id]["review_count"]) == (4.3, 3)
+    assert (items[unrated.id]["average_rating"], items[unrated.id]["review_count"]) == (None, 0)

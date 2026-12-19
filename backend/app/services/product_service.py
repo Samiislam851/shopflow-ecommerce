@@ -2,7 +2,7 @@ import math
 
 from app.core.exceptions import NotFoundError
 from app.repositories.product_repository import ProductRepository
-from app.schemas.product import ProductDetail, ProductPage, ProductQuery
+from app.schemas.product import ProductDetail, ProductOut, ProductPage, ProductQuery
 
 
 class ProductService:
@@ -11,8 +11,10 @@ class ProductService:
 
     def list_products(self, query: ProductQuery) -> ProductPage:
         products, total = self.repository.list(query)
+        items = [ProductOut.model_validate(p) for p in products]
+        self._add_ratings(items)
         return ProductPage(
-            items=products,
+            items=items,
             total=total,
             page=query.page,
             page_size=query.page_size,
@@ -24,8 +26,14 @@ class ProductService:
         if product is None:
             raise NotFoundError("Product not found")
         detail = ProductDetail.model_validate(product)
-        detail.average_rating, detail.review_count = self.repository.get_rating_summary(product_id)
+        self._add_ratings([detail])
         return detail
+
+    def _add_ratings(self, items: list[ProductOut]) -> None:
+        summaries = self.repository.get_rating_summaries([i.id for i in items])
+        for item in items:
+            if item.id in summaries:
+                item.average_rating, item.review_count = summaries[item.id]
 
     def list_categories(self) -> list[str]:
         return self.repository.list_categories()

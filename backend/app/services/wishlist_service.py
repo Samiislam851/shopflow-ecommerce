@@ -15,7 +15,12 @@ class WishlistService:
         self.products = products
 
     def list_items(self, user_id: int) -> list[WishlistItem]:
-        return [WishlistItem.model_validate(w) for w in self.wishlist.list_for_user(user_id)]
+        items = [WishlistItem.model_validate(w) for w in self.wishlist.list_for_user(user_id)]
+        summaries = self.products.get_rating_summaries([i.product.id for i in items])
+        for item in items:
+            if item.product.id in summaries:
+                item.product.average_rating, item.product.review_count = summaries[item.product.id]
+        return items
 
     def add(self, user_id: int, product_id: int) -> None:
         if self.products.get(product_id) is None:

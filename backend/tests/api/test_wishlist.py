@@ -133,3 +133,13 @@ def test_deleting_a_product_removes_it_from_lists(client, product, make_user, db
     db_session.delete(product)
     db_session.commit()
     assert client.get(URL, headers=h).json() == []
+
+
+def test_wishlist_items_show_ratings(client, product, make_user):
+    from tests.api.test_reviews import URL as REVIEWS
+
+    h = as_user(make_user())
+    client.put(f"{URL}/{product.id}", headers=h)
+    client.post(REVIEWS.format(product.id), json={"rating": 2}, headers=h)
+    item = client.get(URL, headers=h).json()[0]["product"]
+    assert (item["average_rating"], item["review_count"]) == (2.0, 1)

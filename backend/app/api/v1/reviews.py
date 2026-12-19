@@ -30,6 +30,11 @@ def create_review(
     return service.create(product_id, user.id, data)
 
 
+@router.get("/mine", response_model=ReviewOut)
+def get_my_review(product_id: ProductId, user: CustomerUser, service: ReviewServiceDep):
+    return service.get_mine(product_id, user.id)
+
+
 @router.put("/mine", response_model=ReviewOut)
 def update_my_review(
     product_id: ProductId, data: ReviewIn, user: CustomerUser, service: ReviewServiceDep

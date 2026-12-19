@@ -48,6 +48,9 @@ class ProductOut(BaseModel):
     stock: int = Field(validation_alias=AliasChoices("available_stock", "stock"))
     image_url: str | None
     created_at: datetime
+    # Filled from the reviews; None until the product has one.
+    average_rating: float | None = None
+    review_count: int = 0
 
 
 class ProductImageOut(BaseModel):
@@ -72,8 +75,6 @@ class ProductVariantOut(BaseModel):
 class ProductDetail(ProductOut):
     images: list[ProductImageOut] = []
     variants: list[ProductVariantOut] = []
-    average_rating: float | None = None
-    review_count: int = 0
 
 
 class ProductPage(BaseModel):

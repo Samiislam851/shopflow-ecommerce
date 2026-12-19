@@ -56,13 +56,15 @@ class ProductRepository:
     def get(self, product_id: int) -> Product | None:
         return self.db.get(Product, product_id)
 
-    def get_rating_summary(self, product_id: int) -> tuple[float | None, int]:
-        average, count = self.db.execute(
-            select(func.avg(Review.rating), func.count(Review.id)).where(
-                Review.product_id == product_id
-            )
-        ).one()
-        return (round(float(average), 1) if average is not None else None), count
+    def get_rating_summaries(self, product_ids: list[int]) -> dict[int, tuple[float, int]]:
+        """(average rounded to 1 decimal, count) per product, in one query.
+        Products with no reviews are absent from the result."""
+        stmt = (
+            select(Review.product_id, func.avg(Review.rating), func.count(Review.id))
+            .where(Review.product_id.in_(product_ids))
+            .group_by(Review.product_id)
+        )
+        return {pid: (round(float(avg), 1), count) for pid, avg, count in self.db.execute(stmt)}
 
     def list_categories(self) -> list[str]:
         stmt = (
