@@ -289,6 +289,41 @@ Both carry `sub` (the user id), `iat` and `exp`. The refresh token also carries 
 
 Response body: `{ "access_token": "...", "token_type": "bearer", "expires_in": 300 }`, plus the `Set-Cookie` header.
 
+### Login flow
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant R as api/v1/auth.py
+    participant S as AuthService
+    participant DB as users / sessions
+
+    C->>R: POST /auth/login { email, password }
+    R->>R: LoginRequest validates and lowercases the email (422 if invalid)
+    R->>S: login(email, password)
+    S->>DB: get_by_email(email)
+    alt unknown email or wrong password
+        S-->>C: 401 "Invalid email or password"
+    else credentials match
+        S->>DB: insert sessions row (SHA-256 of the new refresh token)
+        S-->>R: access token + refresh token
+        R-->>C: 200 { access_token, expires_in } + Set-Cookie refresh_token (HttpOnly)
+    end
+```
+
+Example (the `-c` flag saves the cookie so a later call can use it):
+
+```bash
+curl -i -c cookies.txt -X POST http://127.0.0.1:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "ann@example.com", "password": "correct-horse"}'
+
+# Wrong password or unknown email: 401 {"detail": "Invalid email or password"}
+# Malformed email or body: 422
+```
+
+How it is built: `api/v1/auth.py` (routes, cookie handling) calls `services/auth_service.py`, which uses `repositories/user_repository.py` (find the user) and `repositories/session_repository.py` (store the session). Password hashing and token signing live in `core/security.py`; `AuthService` is wired through `Depends` in `api/dependencies.py`. For an unknown email, `login` still verifies the password against a dummy hash, so both failure cases take about the same time.
+
 - **Email and password.** Emails are lowercased, so `Ann@x.com` and `ann@x.com` are one account. Passwords must be 8 to 128 characters and are stored as Argon2id hashes (`pwdlib`). Login gives the same 401 for an unknown email and a wrong password.
 - **Storage.** Each login or registration creates a row in `sessions` (one per browser). The row holds the SHA-256 hash of the refresh token (`token_hash`), never the token itself. SHA-256 is used instead of bcrypt because the token is a signed JWT rather than a guessable password, and bcrypt ignores everything after 72 bytes.
 - **Refresh checks.** `POST /auth/refresh` first verifies the JWT signature and expiry, then looks up the hash among sessions that are not revoked and not expired. A validly signed token that was never issued, or was already used, is rejected.
@@ -338,6 +373,8 @@ python -m pytest
 
 Tests use an in-memory SQLite database and need no `.env` or external services.
 
+Login, registration, refresh and logout are covered in `tests/api/test_auth.py`. The login tests check that a successful login starts a new session, that a wrong password and an unknown email get the same 401, that email case is ignored, and that malformed input returns 422. Password hashing and token signing are tested in `tests/unit/test_security.py`, and session lookup and revocation in `tests/integration/test_session_repository.py`.
+
 ## Seed data
 
 Sample electronics products (131, in 7 categories) live in `seeds/data/products.json`. Run the migrations first, then, from `backend/`:
@@ -361,22 +398,43 @@ seeds/
 ```
 backend/
 ├── app/
-│   ├── main.py            # FastAPI app: CORS, routers, error handlers
-│   ├── api/               # dependencies.py (Depends wiring) and v1/ routers
-│   ├── core/              # config.py, database.py, exceptions.py
-│   ├── models/            # SQLAlchemy models
-│   ├── schemas/           # Pydantic request/response models
-│   ├── repositories/      # database queries
-│   ├── services/          # business logic
-│   └── workers/
-├── migrations/            # Alembic
-├── seeds/                 # seed data and loader
-├── tests/                 # unit/ and api/
+│   ├── main.py                  # FastAPI app: CORS, routers, error handlers
+│   ├── api/
+│   │   ├── dependencies.py      # Depends wiring for repositories and services
+│   │   └── v1/
+│   │       ├── products.py      # /products routes
+│   │       └── auth.py          # /auth routes: register, login, refresh, logout
+│   ├── core/
+│   │   ├── config.py            # settings read from the environment / .env
+│   │   ├── database.py          # engine, session, Base
+│   │   ├── exceptions.py        # NotFoundError, ConflictError, UnauthorizedError
+│   │   └── security.py          # Argon2id password hashing, JWT create/decode
+│   ├── models/                  # SQLAlchemy models (user, session, product, wishlist, cart, email_job)
+│   ├── schemas/
+│   │   ├── product.py           # ProductQuery, ProductOut, ProductPage
+│   │   └── auth.py              # RegisterRequest, LoginRequest, TokenResponse
+│   ├── repositories/            # the only layer that writes SQL
+│   │   ├── product_repository.py
+│   │   ├── user_repository.py   # find or add a user
+│   │   └── session_repository.py  # refresh-token sessions: add, look up, revoke
+│   ├── services/
+│   │   ├── product_service.py
+│   │   └── auth_service.py      # register, login, refresh (rotation), logout
+│   └── workers/                 # empty so far
+├── migrations/                  # Alembic
+├── seeds/                       # seed data and loader
+├── tests/
+│   ├── api/                     # test_auth.py, test_products.py
+│   ├── unit/                    # test_security.py, test_config.py, test_product_service.py
+│   ├── integration/             # test_session_repository.py
+│   └── conftest.py
 ├── alembic.ini
 ├── pytest.ini
 ├── requirements.txt
 └── .env.example
 ```
+
+Each request passes through the same layers: **route** (`api/v1`) → **schema** (validates input) → **service** (rules) → **repository** (SQL) → **model**. Login follows this path through `auth.py`, `LoginRequest`, `AuthService.login`, `UserRepository`, `SessionRepository`.
 
 ## Resetting the database
 

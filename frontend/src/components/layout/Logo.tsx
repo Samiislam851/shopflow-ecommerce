@@ -1,19 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function Logo() {
   return (
-    <Link
-      href="/"
-      aria-label="ShopFlow home"
-      className="flex items-center gap-2 rounded-lg text-xl font-extrabold tracking-tight text-blue-700"
-    >
-      <span
-        aria-hidden="true"
-        className="flex size-8 items-center justify-center rounded-lg bg-blue-600 text-base text-white"
-      >
-        S
-      </span>
-      ShopFlow
+    <Link href="/" aria-label="ShopFlow home" className="block rounded-lg">
+      {/* The link already has a label, so the image is decorative. */}
+      <Image src="/logo.png" alt="" width={640} height={134} priority className="h-9 w-auto" />
     </Link>
   );
 }

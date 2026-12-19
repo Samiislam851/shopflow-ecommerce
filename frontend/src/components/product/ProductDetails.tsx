@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FALLBACK_NAME } from "@/lib/format";
 import type { Product } from "@/lib/products/types";
 
@@ -12,7 +13,9 @@ export function ProductDetails({ product, showDescription }: ProductDetailsProps
   return (
     <div className="min-w-0">
       <h3 title={name} className="line-clamp-2 text-sm leading-snug text-slate-700">
-        {name}
+        <Link href={`/products/${product.id}`} className="hover:text-blue-700 hover:underline">
+          {name}
+        </Link>
       </h3>
       {showDescription && product.description && (
         <p className="mt-1 line-clamp-2 text-sm text-slate-500">{product.description}</p>

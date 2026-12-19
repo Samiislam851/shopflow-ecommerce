@@ -59,3 +59,12 @@ export async function getProducts(
     totalPages: data.total_pages,
   };
 }
+
+/** GET /products/{id}. Returns null when the product doesn't exist, so the page can show a 404. */
+export async function getProduct(id: string): Promise<Product | null> {
+  if (!/^\d{1,10}$/.test(id)) return null;
+  const res = await fetch(`${API_URL}/products/${id}`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Product request failed (${res.status})`);
+  return toProduct(await res.json());
+}

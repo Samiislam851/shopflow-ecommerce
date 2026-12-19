@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Product, ViewMode } from "@/lib/products/types";
 import { AddToCartButton } from "./AddToCartButton";
 import { ProductDetails } from "./ProductDetails";
@@ -16,7 +17,9 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
   return (
     <article className={isList ? "flex gap-4 sm:gap-6" : "flex h-full flex-col"}>
       <div className={`relative ${isList ? "w-32 shrink-0 sm:w-48" : ""}`}>
-        <ProductImage product={product} />
+        <Link href={`/products/${product.id}`} tabIndex={-1} aria-hidden>
+          <ProductImage product={product} />
+        </Link>
         <WishlistButton product={product} className="absolute top-3 right-3" />
       </div>
 
