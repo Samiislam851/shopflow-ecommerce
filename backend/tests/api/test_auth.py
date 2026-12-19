@@ -19,7 +19,7 @@ from app.models import Session, User
 REGISTER = "/api/v1/auth/register"
 LOGIN = "/api/v1/auth/login"
 REFRESH = "/api/v1/auth/refresh"
-CREDS = {"email": "ann@example.com", "password": "correct-horse"}
+CREDS = {"name": "Ann Lee", "email": "ann@example.com", "password": "correct-horse"}
 AUTH_PATH = "/api/v1/auth"
 
 
@@ -128,13 +128,17 @@ def test_duplicate_registration_ignores_email_case(client, db_session):
 @pytest.mark.parametrize(
     "payload",
     [
-        {"email": "not-an-email", "password": "correct-horse"},
-        {"email": "", "password": "correct-horse"},
-        {"email": "ann@example.com", "password": "short"},
-        {"email": "ann@example.com", "password": "x" * 129},
-        {"email": "ann@example.com"},
-        {"password": "correct-horse"},
-        {},
+        {**CREDS, "email": "not-an-email"},
+        {**CREDS, "email": ""},
+        {**CREDS, "password": "short"},
+        {**CREDS, "password": "x" * 129},
+        {**CREDS, "name": ""},
+        {**CREDS, "name": "   "},
+        {**CREDS, "name": "x" * 101},
+        {"email": "ann@example.com", "password": "correct-horse"},
+        {"name": "Ann Lee", "email": "ann@example.com"},
+        {"name": "Ann Lee", "password": "correct-horse"},
+        {}
     ],
 )
 def test_register_rejects_invalid_input(client, db_session, payload):
@@ -146,7 +150,7 @@ def test_register_rejects_invalid_input(client, db_session, payload):
 
 def test_register_accepts_password_at_the_length_limits(client):
     assert client.post(REGISTER, json={**CREDS, "password": "x" * 8}).status_code == 201
-    assert client.post(REGISTER, json={"email": "b@example.com", "password": "x" * 128}).status_code == 201
+    assert client.post(REGISTER, json={**CREDS, "email": "b@example.com", "password": "x" * 128}).status_code == 201
 
 
 # ---------- login ----------
@@ -395,9 +399,14 @@ def test_can_sign_in_again_after_logout(client):
 
 
 def test_register_and_login_trim_surrounding_whitespace(client, db_session):
-    padded = {"email": "  ann@example.com ", "password": "  correct-horse  "}
+    padded = {"name": "  Ann Lee  ", "email": "  ann@example.com ", "password": "  correct-horse  "}
     assert client.post(REGISTER, json=padded).status_code == 201
-    assert db_session.scalar(select(User)).email == "ann@example.com"
+    user = db_session.scalar(select(User))
+    assert (user.name, user.email) == ("Ann Lee", "ann@example.com")
 
     assert client.post(LOGIN, json=CREDS).status_code == 200  # untrimmed input matches
     assert client.post(LOGIN, json=padded).status_code == 200  # padded input is trimmed too
+
+
+def test_register_accepts_a_name_at_the_length_limit(client):
+    assert client.post(REGISTER, json={**CREDS, "name": "x" * 100}).status_code == 201

@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
 
-from app.api.dependencies import CurrentUser, get_review_service
+from app.api.dependencies import CustomerUser, get_review_service
 from app.schemas.product import MAX_INT
 from app.schemas.review import ReviewIn, ReviewOut, ReviewPage
 from app.services.review_service import ReviewService
@@ -25,18 +25,18 @@ def list_reviews(
 
 @router.post("", response_model=ReviewOut, status_code=201)
 def create_review(
-    product_id: ProductId, data: ReviewIn, user: CurrentUser, service: ReviewServiceDep
+    product_id: ProductId, data: ReviewIn, user: CustomerUser, service: ReviewServiceDep
 ):
     return service.create(product_id, user.id, data)
 
 
 @router.put("/mine", response_model=ReviewOut)
 def update_my_review(
-    product_id: ProductId, data: ReviewIn, user: CurrentUser, service: ReviewServiceDep
+    product_id: ProductId, data: ReviewIn, user: CustomerUser, service: ReviewServiceDep
 ):
     return service.update(product_id, user.id, data)
 
 
 @router.delete("/mine", status_code=204)
-def delete_my_review(product_id: ProductId, user: CurrentUser, service: ReviewServiceDep):
+def delete_my_review(product_id: ProductId, user: CustomerUser, service: ReviewServiceDep):
     service.delete(product_id, user.id)

@@ -98,3 +98,46 @@ def test_product_detail_shows_average_and_count(client, product, make_user):
     body = client.get(f"/api/v1/products/{product.id}").json()
     assert body["average_rating"] == 4.3
     assert body["review_count"] == 3
+
+
+# ---------- roles: users write, admins only read ----------
+
+
+@pytest.fixture
+def admin_id(make_user, db_session):
+    from app.models import User
+    from app.models.user import Role
+
+    uid = make_user("admin@example.com", name="Admin")
+    db_session.get(User, uid).role = Role.ADMIN
+    db_session.commit()
+    return uid
+
+
+def test_admin_cannot_write_reviews(client, product, admin_id, make_user):
+    url = URL.format(product.id)
+    reviewer = make_user("u@example.com")
+    client.post(url, json={"rating": 4}, headers=as_user(reviewer))
+
+    assert client.post(url, json={"rating": 5}, headers=as_user(admin_id)).status_code == 403
+    assert client.put(url + "/mine", json={"rating": 1}, headers=as_user(admin_id)).status_code == 403
+    assert client.delete(url + "/mine", headers=as_user(admin_id)).status_code == 403
+    # nothing changed
+    body = client.get(url).json()
+    assert body["total"] == 1 and body["items"][0]["rating"] == 4
+
+
+def test_admin_can_read_reviews_and_ratings(client, product, admin_id, make_user):
+    client.post(URL.format(product.id), json={"rating": 4}, headers=as_user(make_user("u@example.com")))
+    assert client.get(URL.format(product.id), headers=as_user(admin_id)).json()["total"] == 1
+    detail = client.get(f"/api/v1/products/{product.id}", headers=as_user(admin_id)).json()
+    assert (detail["average_rating"], detail["review_count"]) == (4.0, 1)
+
+
+def test_signed_out_is_401_not_403(client, product):
+    assert client.post(URL.format(product.id), json={"rating": 5}).status_code == 401
+
+
+def test_forbidden_response_does_not_leak_details(client, product, admin_id):
+    res = client.post(URL.format(product.id), json={"rating": 5}, headers=as_user(admin_id))
+    assert res.json() == {"detail": "You do not have permission to do this"}

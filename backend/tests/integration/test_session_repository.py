@@ -5,7 +5,7 @@ from app.repositories.session_repository import SessionRepository
 
 
 def make_session(db_session) -> Session:
-    user = User(email="a@example.com", password_hash="x")
+    user = User(name="Test User", email="a@example.com", password_hash="x")
     db_session.add(user)
     db_session.flush()
     session = Session(

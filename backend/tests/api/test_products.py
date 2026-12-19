@@ -1,5 +1,7 @@
 import pytest
 
+from app.models import Product
+
 pytestmark = pytest.mark.usefixtures("products")
 
 URL = "/api/v1/products"
@@ -62,6 +64,16 @@ def test_sort_price_ascending_and_descending(client):
     desc = [p["price"] for p in client.get(URL, params={"sort": "price_desc", "page_size": 50}).json()["items"]]
     assert asc == sorted(asc)
     assert desc == sorted(desc, reverse=True)
+
+
+def test_sort_by_name_ignores_letter_case(client, db_session):
+    db_session.add_all([Product(name="apple", price=1), Product(name="Banana", price=1), Product(name="CHERRY", price=1)])
+    db_session.commit()
+
+    names = [p["name"] for p in client.get(URL, params={"sort": "name_asc", "page_size": 50}).json()["items"]]
+    assert names == sorted(names, key=str.casefold)
+    # "apple" must come before "Banana" and "CHERRY", not after them.
+    assert names.index("apple") < names.index("Banana") < names.index("CHERRY")
 
 
 @pytest.mark.parametrize(

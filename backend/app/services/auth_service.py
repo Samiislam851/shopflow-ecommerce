@@ -38,8 +38,8 @@ class AuthService:
         self.users = users
         self.sessions = sessions
 
-    def register(self, email: str, password: str) -> AuthTokens:
-        user = User(email=email, password_hash=hash_password(password))
+    def register(self, name: str, email: str, password: str) -> AuthTokens:
+        user = User(name=name, email=email, password_hash=hash_password(password))
         try:
             self.users.add(user)
         except IntegrityError:  # the unique index on users.email decides, so races are safe

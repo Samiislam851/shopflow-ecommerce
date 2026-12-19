@@ -6,9 +6,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.exceptions import UnauthorizedError
+from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.models import User
+from app.models.user import Role
 from app.repositories.product_repository import ProductRepository
 from app.repositories.review_repository import ReviewRepository
 from app.repositories.session_repository import SessionRepository
@@ -67,6 +68,21 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def require_role(*roles: Role):
+    """Dependency factory: 401 when not signed in, 403 when the role is not allowed."""
+
+    def check(user: CurrentUser) -> User:
+        if user.role not in roles:
+            raise ForbiddenError("You do not have permission to do this")
+        return user
+
+    return check
+
+
+# Only plain customers write reviews; admins can read them but not write.
+CustomerUser = Annotated[User, Depends(require_role(Role.USER))]
 
 
 def get_review_repository(db: DbSession) -> ReviewRepository:

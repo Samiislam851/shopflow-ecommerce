@@ -8,7 +8,7 @@ SORT_ORDER = {
     "newest": Product.created_at.desc(),
     "price_asc": Product.price.asc(),
     "price_desc": Product.price.desc(),
-    "name_asc": Product.name.asc(),
+    "name_asc": func.lower(Product.name).asc(),  # SQLite's default order puts "Z" before "a"
 }
 
 

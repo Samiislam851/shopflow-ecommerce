@@ -78,8 +78,8 @@ def make_user(db_session):
     """Create a user row directly; returns a callable giving the user's id."""
     from app.models import User
 
-    def _make(email: str = "a@example.com") -> int:
-        user = User(email=email, password_hash="x")
+    def _make(email: str = "a@example.com", name: str = "Test User") -> int:
+        user = User(name=name, email=email, password_hash="x")
         db_session.add(user)
         db_session.commit()
         return user.id

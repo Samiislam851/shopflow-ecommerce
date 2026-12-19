@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 import app.models  # noqa: F401  (registers models on Base.metadata)
 from app.api.v1 import auth, products, reviews
 from app.core.config import settings
-from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 
 app = FastAPI(title="ShopFlow")
 
@@ -31,6 +31,11 @@ def not_found_handler(_request: Request, exc: NotFoundError) -> JSONResponse:
 @app.exception_handler(ConflictError)
 def conflict_handler(_request: Request, exc: ConflictError) -> JSONResponse:
     return JSONResponse(status_code=409, content={"detail": exc.message})
+
+
+@app.exception_handler(ForbiddenError)
+def forbidden_handler(_request: Request, exc: ForbiddenError) -> JSONResponse:
+    return JSONResponse(status_code=403, content={"detail": exc.message})
 
 
 @app.exception_handler(UnauthorizedError)

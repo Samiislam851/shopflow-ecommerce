@@ -37,7 +37,7 @@ def _issue_tokens(tokens: AuthTokens, response: Response) -> TokenResponse:
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 def register(body: RegisterRequest, response: Response, service: AuthServiceDep):
-    return _issue_tokens(service.register(body.email, body.password), response)
+    return _issue_tokens(service.register(body.name, body.email, body.password), response)
 
 
 @router.post("/login", response_model=TokenResponse)

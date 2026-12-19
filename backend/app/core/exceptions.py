@@ -20,3 +20,11 @@ class UnauthorizedError(Exception):
     def __init__(self, message: str = "Not authenticated") -> None:
         super().__init__(message)
         self.message = message
+
+
+class ForbiddenError(Exception):
+    """Raised when the caller is signed in but their role may not do this."""
+
+    def __init__(self, message: str = "Forbidden") -> None:
+        super().__init__(message)
+        self.message = message
