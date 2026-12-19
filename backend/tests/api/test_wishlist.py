@@ -162,3 +162,21 @@ def test_wishlist_items_show_ratings(client, product, make_user):
     client.post(REVIEWS.format(product.id), json={"rating": 2}, headers=h)
     item = client.get(URL, headers=h).json()[0]["product"]
     assert (item["average_rating"], item["review_count"]) == (2.0, 1)
+
+
+def test_summary_has_the_count_and_ids_only(client, product, other_product, make_user):
+    h = as_user(make_user())
+    assert client.get(f"{URL}/summary", headers=h).json() == {"count": 0, "product_ids": []}
+    client.put(f"{URL}/{product.id}", headers=h)
+    client.put(f"{URL}/{other_product.id}", headers=h)
+    assert client.get(f"{URL}/summary", headers=h).json() == {
+        "count": 2,
+        "product_ids": [other_product.id, product.id],
+    }
+
+
+def test_summary_is_private_and_needs_a_customer(client, product, make_user, db_session):
+    mine, theirs = as_user(make_user()), as_user(make_user("b@example.com"))
+    client.put(f"{URL}/{product.id}", headers=mine)
+    assert client.get(f"{URL}/summary", headers=theirs).json()["count"] == 0
+    assert client.get(f"{URL}/summary").status_code == 401

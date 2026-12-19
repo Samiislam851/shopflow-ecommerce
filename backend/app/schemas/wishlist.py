@@ -5,6 +5,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.product import ProductOut
 
 
+class WishlistSummary(BaseModel):
+    """Just enough for the header badge and the heart on every product card."""
+
+    count: int
+    product_ids: list[int]
+
+
 class WishlistItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

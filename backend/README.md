@@ -337,6 +337,7 @@ curl "http://127.0.0.1:8000/api/v1/products/1"
 | Method | Path | Auth | Success | Errors |
 | --- | --- | --- | --- | --- |
 | GET | `/api/v1/wishlist` | role `user` | 200, a list, newest first | 401, 403 |
+| GET | `/api/v1/wishlist/summary` | role `user` | 200, `{"count": 2, "product_ids": [9, 7]}` (newest first, ids only) | 401, 403 |
 | PUT | `/api/v1/wishlist/{product_id}` | role `user` | 204, also when already saved | 404 unknown product; 422 bad id |
 | DELETE | `/api/v1/wishlist/{product_id}` | role `user` | 204, also when not saved | 422 bad id |
 

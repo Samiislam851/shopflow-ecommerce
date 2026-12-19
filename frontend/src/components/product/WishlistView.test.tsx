@@ -103,8 +103,10 @@ describe("the wishlist page", () => {
 describe("removing from the wishlist page", () => {
   it("takes the row away and tells the server", async () => {
     const requests = fakeBackend((method) => (method === "GET" ? { status: 200, data: items } : { status: 204 }));
-    await act(() => h.loadWishlist());
-    renderPage();
+    // Opening the page fetches the list; wait for that before removing a row.
+    await act(async () => {
+      renderPage();
+    });
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Remove from wishlist: Phone One" }));

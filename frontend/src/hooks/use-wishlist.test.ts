@@ -66,8 +66,21 @@ describe("loading the wishlist", () => {
   });
 });
 
+describe("the summary after sign-in", () => {
+  it("gives the count and which products are saved without loading the list", async () => {
+    const requests = fakeBackend(() => ({ status: 200, data: { count: 2, product_ids: [7, 9] } }));
+    const { result } = mount();
+
+    await act(() => h.loadWishlistSummary());
+
+    expect(requests).toEqual(["GET /wishlist/summary"]);
+    expect(result.current.list).toMatchObject({ count: 2, ready: true, loaded: false });
+    expect(result.current.list.has("9")).toBe(true);
+  });
+});
+
 describe("saving a product", () => {
-  it("shows it at once, saves it on the server, then reloads to get the count and date", async () => {
+  it("shows it at once and saves it on the server without fetching the list again", async () => {
     const requests = fakeBackend((method) =>
       method === "GET" ? { status: 200, data: [apiItem(7, "Phone", { wishlist_count: 4 })] } : { status: 204 },
     );
@@ -75,8 +88,9 @@ describe("saving a product", () => {
 
     await act(() => h.toggleWishlist(product(7, "Phone")));
 
-    expect(requests).toEqual(["PUT /wishlist/7", "GET /wishlist"]);
-    expect(result.current.list.items[0]).toMatchObject({ id: "7", wishlistCount: 4 });
+    expect(requests).toEqual(["PUT /wishlist/7"]);
+    expect(result.current.list).toMatchObject({ count: 1, loaded: false });
+    expect(result.current.list.has("7")).toBe(true);
     expect(result.current.notice).toBeNull();
   });
 
@@ -180,5 +194,21 @@ describe("a visitor who is not signed in", () => {
     expect(result.current.list.has("7")).toBe(false);
     expect(navigation.mock.calls.flat().join(" ")).toContain("navigation");
     navigation.mockRestore();
+  });
+});
+
+describe("a visitor who clicked a heart", () => {
+  it("has that product saved once they sign in", async () => {
+    const requests = fakeBackend((method) =>
+      method === "GET" ? { status: 200, data: { count: 0, product_ids: [] } } : { status: 204 },
+    );
+    sessionStorage.setItem("shopflow.wishlist-pending", JSON.stringify(product(7, "Phone")));
+    const { result } = mount();
+
+    await act(() => h.loadWishlistSummary());
+
+    expect(requests).toEqual(["GET /wishlist/summary", "PUT /wishlist/7"]);
+    expect(result.current.list.has("7")).toBe(true);
+    expect(sessionStorage.getItem("shopflow.wishlist-pending")).toBeNull();
   });
 });

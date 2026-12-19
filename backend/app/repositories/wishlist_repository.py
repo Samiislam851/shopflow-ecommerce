@@ -20,6 +20,15 @@ class WishlistRepository:
         )
         return list(self.db.scalars(stmt))
 
+    def product_ids_for_user(self, user_id: int) -> list[int]:
+        """Only the ids, straight from the wishlists table: no product join."""
+        stmt = (
+            select(Wishlist.product_id)
+            .where(Wishlist.user_id == user_id)
+            .order_by(Wishlist.created_at.desc(), Wishlist.id.desc())
+        )
+        return list(self.db.scalars(stmt))
+
     def add(self, user_id: int, product_id: int) -> None:
         """Saving twice is a no-op: the unique (user, product) constraint decides."""
         stmt = (

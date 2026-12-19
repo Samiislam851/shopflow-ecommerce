@@ -59,7 +59,7 @@ frontend/
 │   └── lib/
 │       ├── auth/                   # service.ts, validation.ts, redirect.ts
 │       ├── products/               # service, query, types, categories, options
-│       ├── store/create-store.ts   # small localStorage-backed store used by the cart and wishlist
+│       ├── store/create-store.ts   # small store (localStorage-backed when given a key: the cart)
 │       └── format.ts
 ├── public/
 │   ├── logo.png                    # full ShopFlow logo (transparent), used by components/layout/Logo.tsx
@@ -114,4 +114,4 @@ Full API details are in the backend README under "Auth API".
 
 ## Cart and wishlist
 
-Both are kept in the browser (`localStorage`, keys `shopflow.cart` and `shopflow.wishlist`) through `lib/store/create-store.ts`. The wishlist is not yet saved per account on the server.
+The cart is kept in the browser (`localStorage`, key `shopflow.cart`) through `lib/store/create-store.ts`. The wishlist is not: the account on the server is its only source of truth, and nothing is stored in the browser. After sign-in `AuthProvider` calls the small `GET /wishlist/summary` (count and saved product ids) for the header badge and the hearts. The full list (`GET /wishlist`) loads only when the wishlist page opens. Saving or removing updates the screen at once and sends one `PUT` or `DELETE`, with no refetch. A visitor who clicks a heart is sent to sign in; the product waits in `sessionStorage` (this tab only) and is saved right after sign-in, then they return to the same page.

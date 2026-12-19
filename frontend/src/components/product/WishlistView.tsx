@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { primaryButton, secondaryButton, StateMessage } from "@/components/common/StateMessage";
 import { loadWishlist, useWishlist } from "@/hooks/use-wishlist";
 import { WishlistRow } from "./WishlistRow";
 
 export function WishlistView() {
   const { items, loaded, failed } = useWishlist();
+
+  // The page is where the full list (saved dates, how many users want each product) is fetched.
+  useEffect(() => {
+    void loadWishlist();
+  }, []);
 
   if (failed) {
     return (

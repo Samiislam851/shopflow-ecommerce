@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import NotFoundError
 from app.repositories.product_repository import ProductRepository
 from app.repositories.wishlist_repository import WishlistRepository
-from app.schemas.wishlist import WishlistItem
+from app.schemas.wishlist import WishlistItem, WishlistSummary
 
 
 class WishlistService:
@@ -23,6 +23,10 @@ class WishlistService:
             if item.product.id in summaries:
                 item.product.average_rating, item.product.review_count = summaries[item.product.id]
         return items
+
+    def summary(self, user_id: int) -> WishlistSummary:
+        ids = self.wishlist.product_ids_for_user(user_id)
+        return WishlistSummary(count=len(ids), product_ids=ids)
 
     def add(self, user_id: int, product_id: int) -> None:
         if self.products.get(product_id) is None:
