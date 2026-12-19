@@ -1,4 +1,4 @@
-/** Category slug taken from the product data (e.g. "smartphones"). */
+/** Category name from the backend (e.g. "Wearable Technologies"). */
 export type CategoryId = string;
 
 /**
@@ -7,50 +7,28 @@ export type CategoryId = string;
  */
 export interface Product {
   id: string;
+  /** Category name as the backend sends it (empty when the product has none). */
   category: CategoryId;
   name?: string | null;
-  brand?: string | null;
   description?: string | null;
-  /** Price in USD. `null`/`undefined` means "not available" (can't be bought). */
+  /** Price in whole taka. `null`/`undefined` means "not available" (can't be bought). */
   price?: number | null;
   image?: string | null;
   /** Placeholder tint used while there is no image. */
   tint?: string | null;
   /** `undefined` = availability unknown. */
   inStock?: boolean;
-  system?: string;
-  condition?: string;
-  screen?: string;
-  memory?: string;
-  battery?: string;
-  camera?: string;
-  network?: string;
   createdAt: string;
 }
 
-export type FacetKey =
-  | "brand"
-  | "system"
-  | "condition"
-  | "screen"
-  | "memory"
-  | "battery"
-  | "camera"
-  | "network";
-
-export type SortId =
-  | "featured"
-  | "price-asc"
-  | "price-desc"
-  | "name-asc"
-  | "newest";
+/** Same values as the backend's `sort` parameter. */
+export type SortId = "newest" | "price_asc" | "price_desc" | "name_asc";
 
 export type ViewMode = "grid" | "list";
 
 export interface ProductQuery {
   q: string;
   category: CategoryId; // "all" = no category filter
-  facets: Record<FacetKey, string[]>;
   minPrice: number | null;
   maxPrice: number | null;
   inStock: boolean;

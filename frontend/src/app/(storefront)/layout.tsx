@@ -3,6 +3,10 @@ import { CategoryNavigation } from "@/components/layout/CategoryNavigation";
 import { Header } from "@/components/layout/Header";
 import { getCategories } from "@/lib/products/categories";
 
+async function Categories() {
+  return <CategoryNavigation categories={await getCategories()} />;
+}
+
 /** Shared chrome for every storefront page: header and categories. */
 export default function StorefrontLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,7 +22,7 @@ export default function StorefrontLayout({ children }: { children: ReactNode }) 
         <Header />
       </Suspense>
       <Suspense fallback={<div className="h-32" />}>
-        <CategoryNavigation categories={getCategories()} />
+        <Categories />
       </Suspense>
       <main id="main" className="flex-1">
         {children}

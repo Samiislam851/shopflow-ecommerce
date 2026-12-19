@@ -186,13 +186,6 @@ const EarphonesIcon = (p: IconProps) => (
   </CategorySvg>
 );
 
-const TabletIcon = (p: IconProps) => (
-  <CategorySvg {...p}>
-    <rect x="7" y="8" width="34" height="32" rx="4" />
-    <path d="M22 36h4" />
-  </CategorySvg>
-);
-
 const LaptopIcon = (p: IconProps) => (
   <CategorySvg {...p}>
     <rect x="9" y="10" width="30" height="21" rx="2.500" />
@@ -210,12 +203,10 @@ const AccessoriesIcon = (p: IconProps) => (
 
 const CATEGORY_ICONS: Record<string, ComponentType<IconProps>> = {
   all: AllDevicesIcon,
-  smartphones: PhoneIcon,
-  watches: WatchIcon,
-  earphones: EarphonesIcon,
-  tablets: TabletIcon,
-  laptops: LaptopIcon,
-  accessories: AccessoriesIcon,
+  "Phone, Tab and Accessories": PhoneIcon,
+  "Wearable Technologies": WatchIcon,
+  "Sound and Audio System": EarphonesIcon,
+  "Computer Accessories": LaptopIcon,
 };
 
 export function CategoryIcon({

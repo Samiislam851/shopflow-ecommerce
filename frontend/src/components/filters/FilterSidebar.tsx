@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { countActiveFilters } from "@/lib/products/query";
-import { FACET_SECTIONS } from "@/lib/products/options";
-import type { FacetKey, ProductQuery } from "@/lib/products/types";
-import { BrandFilter } from "./BrandFilter";
+import type { ProductQuery } from "@/lib/products/types";
 import { CheckboxFilter } from "./CheckboxFilter";
 import { FilterSection } from "./FilterSection";
 import { PriceFilter } from "./PriceFilter";
@@ -15,12 +13,7 @@ interface FilterSidebarProps {
   onClear: () => void;
 }
 
-const DEFAULT_EXPANDED: Record<string, boolean> = {
-  price: true,
-  brand: true,
-  availability: true,
-  ...Object.fromEntries(FACET_SECTIONS.map((s) => [s.key, s.defaultOpen])),
-};
+const DEFAULT_EXPANDED: Record<string, boolean> = { price: true, availability: true };
 
 /** Presentational: receives the query and reports changes. Used on the page and in the mobile drawer. */
 export function FilterSidebar({ query, onChange, onClear }: FilterSidebarProps) {
@@ -28,8 +21,6 @@ export function FilterSidebar({ query, onChange, onClear }: FilterSidebarProps) 
   const activeCount = countActiveFilters(query);
 
   const toggleSection = (id: string) => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
-  const setFacet = (key: FacetKey, values: string[]) =>
-    onChange({ facets: { ...query.facets, [key]: values } });
 
   return (
     <div className="divide-y divide-slate-200 rounded-3xl bg-slate-50 px-5 py-2">
@@ -56,10 +47,6 @@ export function FilterSidebar({ query, onChange, onClear }: FilterSidebarProps) 
         />
       </FilterSection>
 
-      <FilterSection title="Brands" expanded={expanded.brand} onToggle={() => toggleSection("brand")}>
-        <BrandFilter selected={query.facets.brand} onChange={(v) => setFacet("brand", v)} />
-      </FilterSection>
-
       <FilterSection
         title="Availability"
         expanded={expanded.availability}
@@ -72,22 +59,6 @@ export function FilterSidebar({ query, onChange, onClear }: FilterSidebarProps) 
           onChange={(v) => onChange({ inStock: v.includes("1") })}
         />
       </FilterSection>
-
-      {FACET_SECTIONS.map((section) => (
-        <FilterSection
-          key={section.key}
-          title={section.title}
-          expanded={expanded[section.key]}
-          onToggle={() => toggleSection(section.key)}
-        >
-          <CheckboxFilter
-            label={section.title}
-            options={section.options}
-            selected={query.facets[section.key]}
-            onChange={(v) => setFacet(section.key, v)}
-          />
-        </FilterSection>
-      ))}
     </div>
   );
 }

@@ -1,40 +1,18 @@
-import {
-  FACET_KEYS,
-  FACET_VALUES,
-  PRICE_MAX,
-  PRICE_MIN,
-  SORT_OPTIONS,
-} from "./options";
-import type {
-  FacetKey,
-  ProductQuery,
-  SortId,
-  ViewMode,
-} from "./types";
+import { MAX_INT, SORT_OPTIONS } from "./options";
+import type { ProductQuery, SortId, ViewMode } from "./types";
 
 type ParamSource = Pick<URLSearchParams, "get" | "getAll">;
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
 const MAX_QUERY_LENGTH = 100;
-const CATEGORY_SLUG = /^[a-z0-9-]{1,40}$/;
 
 export const DEFAULT_QUERY: ProductQuery = {
   q: "",
   category: "all",
-  facets: {
-    brand: [],
-    system: [],
-    condition: [],
-    screen: [],
-    memory: [],
-    battery: [],
-    camera: [],
-    network: [],
-  },
   minPrice: null,
   maxPrice: null,
   inStock: false,
-  sort: "featured",
+  sort: "newest",
   page: 1,
   view: "grid",
 };
@@ -53,7 +31,7 @@ function parsePrice(value: string | null): number | null {
   if (value === null || value.trim() === "") return null;
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
-  return Math.min(Math.max(Math.round(n), PRICE_MIN), PRICE_MAX);
+  return Math.min(Math.max(Math.round(n), 0), MAX_INT);
 }
 
 /**
@@ -68,13 +46,6 @@ export function parseQuery(raw: ParamSource | RawSearchParams): ProductQuery {
   const view = source.get("view");
   const page = Number.parseInt(source.get("page") ?? "1", 10);
 
-  const facets = {} as Record<FacetKey, string[]>;
-  for (const key of FACET_KEYS) {
-    facets[key] = [...new Set(source.getAll(key))].filter((v) =>
-      FACET_VALUES[key].has(v),
-    );
-  }
-
   let minPrice = parsePrice(source.get("minPrice"));
   let maxPrice = parsePrice(source.get("maxPrice"));
   if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
@@ -83,16 +54,15 @@ export function parseQuery(raw: ParamSource | RawSearchParams): ProductQuery {
 
   return {
     q: (source.get("q") ?? "").trim().slice(0, MAX_QUERY_LENGTH),
-    // Unknown slugs are allowed (they simply match nothing); only the shape is checked.
-    category: category && CATEGORY_SLUG.test(category) ? category : "all",
-    facets,
+    // Unknown names are allowed (they simply match nothing); only the length is checked.
+    category: category && category.length <= MAX_QUERY_LENGTH ? category : "all",
     minPrice,
     maxPrice,
     inStock: source.get("inStock") === "1",
     sort: SORT_OPTIONS.some((s) => s.id === sort)
       ? (sort as SortId)
       : DEFAULT_QUERY.sort,
-    page: Number.isFinite(page) && page > 0 ? page : 1,
+    page: Number.isFinite(page) && page > 0 ? Math.min(page, MAX_INT) : 1,
     view: (view === "list" ? "list" : "grid") satisfies ViewMode,
   };
 }
@@ -102,9 +72,6 @@ export function buildSearchParams(query: ProductQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
   if (query.category !== "all") params.set("category", query.category);
-  for (const key of FACET_KEYS) {
-    query.facets[key].forEach((v) => params.append(key, v));
-  }
   if (query.minPrice !== null) params.set("minPrice", String(query.minPrice));
   if (query.maxPrice !== null) params.set("maxPrice", String(query.maxPrice));
   if (query.inStock) params.set("inStock", "1");
@@ -123,7 +90,6 @@ export function countActiveFilters(query: ProductQuery): number {
   let count = 0;
   if (query.minPrice !== null || query.maxPrice !== null) count += 1;
   if (query.inStock) count += 1;
-  for (const key of FACET_KEYS) count += query.facets[key].length;
   return count;
 }
 
@@ -131,7 +97,6 @@ export function countActiveFilters(query: ProductQuery): number {
 export function clearFilters(query: ProductQuery): ProductQuery {
   return {
     ...query,
-    facets: DEFAULT_QUERY.facets,
     minPrice: null,
     maxPrice: null,
     inStock: false,

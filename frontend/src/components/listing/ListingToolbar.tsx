@@ -4,7 +4,6 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { SortDropdown } from "@/components/common/SortDropdown";
 import { ViewToggle } from "@/components/common/ViewToggle";
 import { FilterIcon } from "@/components/icons";
-import { formatCategoryLabel } from "@/lib/format";
 import type { ProductQuery } from "@/lib/products/types";
 
 interface ListingToolbarProps {
@@ -29,7 +28,7 @@ export function ListingToolbar({
           query.category === "all"
             ? { label: "All products" }
             : { label: "All products", href: "/products" },
-          ...(query.category === "all" ? [] : [{ label: formatCategoryLabel(query.category) }]),
+          ...(query.category === "all" ? [] : [{ label: query.category }]),
         ]}
       />
       <div className="flex items-center gap-3">

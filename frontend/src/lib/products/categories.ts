@@ -1,24 +1,24 @@
-import { CATALOG } from "./catalog";
-import { formatCategoryLabel } from "@/lib/format";
+import { API_URL } from "./service";
 
 export interface Category {
-  id: string; // "all" or a category slug
+  id: string; // "all" or the category name
   label: string;
-  count: number;
 }
 
+const ALL: Category = { id: "all", label: "All" };
+
 /**
- * Categories are derived from the product data, in first-seen order, so the
- * navigation can never offer a category that has no products. When the backend
- * arrives this becomes a call to its categories endpoint.
+ * GET /products/categories: the names that have products, A to Z, with "All" first.
+ * If the API is down this returns just "All" instead of throwing: it runs in the shared
+ * layout, where an error would replace the whole page, and the page shows its own retry.
  */
-export function getCategories(): Category[] {
-  const counts = new Map<string, number>();
-  for (const product of CATALOG) {
-    counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
+export async function getCategories(): Promise<Category[]> {
+  try {
+    const res = await fetch(`${API_URL}/products/categories`, { cache: "no-store" });
+    if (!res.ok) return [ALL];
+    const names: string[] = await res.json();
+    return [ALL, ...names.map((name) => ({ id: name, label: name }))];
+  } catch {
+    return [ALL];
   }
-  return [
-    { id: "all", label: "All", count: CATALOG.length },
-    ...[...counts].map(([id, count]) => ({ id, label: formatCategoryLabel(id), count })),
-  ];
 }

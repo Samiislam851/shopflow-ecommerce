@@ -12,7 +12,7 @@ const SLIDES: BannerSlide[] = [
     eyebrow: "New arrivals",
     title: "The latest smartphones",
     description: "Flagship cameras, all-day batteries and 5G, from the brands you know.",
-    href: "/products?category=smartphones",
+    href: "/products?category=Phone%2C%20Tab%20and%20Accessories",
     cta: "Shop smartphones",
   },
   {
@@ -24,7 +24,7 @@ const SLIDES: BannerSlide[] = [
     eyebrow: "Wearables",
     title: "Smartwatches for every wrist",
     description: "Track your day, your workouts and your sleep.",
-    href: "/products?category=watches",
+    href: "/products?category=Wearable%20Technologies",
     cta: "Shop watches",
   },
   {
@@ -36,7 +36,7 @@ const SLIDES: BannerSlide[] = [
     eyebrow: "Audio",
     title: "Sound that moves with you",
     description: "Noise-cancelling earbuds and headphones for commute, gym and focus.",
-    href: "/products?category=earphones",
+    href: "/products?category=Sound%20and%20Audio%20System",
     cta: "Shop earphones",
   },
   {
@@ -48,7 +48,7 @@ const SLIDES: BannerSlide[] = [
     eyebrow: "Work & create",
     title: "Laptops built for the job",
     description: "Thin, fast and ready to go wherever you work.",
-    href: "/products?category=laptops",
+    href: "/products?category=Computer%20Accessories",
     cta: "Shop laptops",
   },
 ];

@@ -1,86 +1,61 @@
-import { CATALOG } from "./catalog";
-import { FACET_KEYS, PAGE_SIZE } from "./options";
+import { PAGE_SIZE } from "./options";
 import type { Product, ProductListResult, ProductQuery } from "./types";
 
-/**
- * Product data access. Today it filters the in-memory mock catalogue; later
- * this is the single place that switches to `fetch(<backend>/products?...)`.
- * Pages only depend on the signature, not on where the data comes from.
- */
+/** Backend base URL. Products are fetched on the server, so no CORS setup is needed. */
+export const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000/api/v1";
 
-const MOCK_LATENCY_MS = 250;
-
-function matchesSearch(product: Product, q: string): boolean {
-  if (!q) return true;
-  const haystack = `${product.name ?? ""} ${product.description ?? ""}`.toLowerCase();
-  return q
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((token) => haystack.includes(token));
+/** A product as the backend sends it (see "Products API" in the backend README). */
+interface ApiProduct {
+  id: number;
+  name: string;
+  description: string | null;
+  category: string | null;
+  price: number;
+  stock: number;
+  image_url: string | null;
+  created_at: string;
 }
 
-function matches(product: Product, query: ProductQuery): boolean {
-  if (query.category !== "all" && product.category !== query.category) return false;
-  if (!matchesSearch(product, query.q)) return false;
-  if (query.inStock && product.inStock !== true) return false;
-
-  if (query.minPrice !== null || query.maxPrice !== null) {
-    // Products without a price can't satisfy a price range.
-    if (product.price == null) return false;
-    if (query.minPrice !== null && product.price < query.minPrice) return false;
-    if (query.maxPrice !== null && product.price > query.maxPrice) return false;
-  }
-
-  for (const key of FACET_KEYS) {
-    const selected = query.facets[key];
-    if (selected.length === 0) continue;
-    const value =
-      key === "brand" ? product.brand?.toLowerCase() : product[key];
-    if (!value || !selected.includes(value)) return false;
-  }
-  return true;
+function toProduct(p: ApiProduct): Product {
+  return {
+    id: String(p.id),
+    name: p.name,
+    description: p.description,
+    category: p.category ?? "",
+    price: p.price,
+    image: p.image_url,
+    inStock: p.stock > 0,
+    createdAt: p.created_at,
+  };
 }
 
-function compare(a: Product, b: Product, sort: ProductQuery["sort"]): number {
-  switch (sort) {
-    case "price-asc":
-    case "price-desc": {
-      // Unpriced products always sink to the end.
-      if (a.price == null && b.price == null) return 0;
-      if (a.price == null) return 1;
-      if (b.price == null) return -1;
-      return sort === "price-asc" ? a.price - b.price : b.price - a.price;
-    }
-    case "name-asc":
-      return (a.name ?? "~").localeCompare(b.name ?? "~");
-    case "newest":
-      return b.createdAt.localeCompare(a.createdAt);
-    default:
-      return 0; // featured = catalogue order
-  }
-}
-
+/** GET /products. Throws on any failure, which the route's error page turns into a retry state. */
 export async function getProducts(
   query: ProductQuery,
   options: { simulateError?: boolean } = {},
 ): Promise<ProductListResult> {
-  await new Promise((resolve) => setTimeout(resolve, MOCK_LATENCY_MS));
   if (options.simulateError) throw new Error("Simulated product service failure");
 
-  const filtered = CATALOG.filter((p) => matches(p, query)).sort((a, b) =>
-    compare(a, b, query.sort),
-  );
+  const params = new URLSearchParams({
+    sort: query.sort,
+    page: String(query.page),
+    page_size: String(PAGE_SIZE),
+  });
+  if (query.q) params.set("q", query.q);
+  if (query.category !== "all") params.set("category", query.category);
+  if (query.minPrice !== null) params.set("min_price", String(query.minPrice));
+  if (query.maxPrice !== null) params.set("max_price", String(query.maxPrice));
+  if (query.inStock) params.set("in_stock", "true");
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const page = Math.min(query.page, totalPages);
-  const start = (page - 1) * PAGE_SIZE;
+  const res = await fetch(`${API_URL}/products?${params}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Products request failed (${res.status})`);
+  const data = await res.json();
 
   return {
-    items: filtered.slice(start, start + PAGE_SIZE),
-    total: filtered.length,
-    page,
-    pageSize: PAGE_SIZE,
-    totalPages,
+    items: (data.items as ApiProduct[]).map(toProduct),
+    total: data.total,
+    page: data.page,
+    pageSize: data.page_size,
+    totalPages: data.total_pages,
   };
 }
