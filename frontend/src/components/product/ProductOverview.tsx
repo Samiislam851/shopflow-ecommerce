@@ -6,6 +6,7 @@ import { FALLBACK_NAME, formatPrice } from "@/lib/format";
 import type { Product, ProductDetail } from "@/lib/products/types";
 import { AddToCartButton } from "./AddToCartButton";
 import { ProductImage } from "./ProductImage";
+import { ProductZoomImage } from "./ProductZoomImage";
 import { ProductPrice } from "./ProductPrice";
 import { Stars } from "./Stars";
 
@@ -38,7 +39,7 @@ export function ProductOverview({ product }: { product: ProductDetail }) {
   return (
     <div className="mt-6 grid gap-8 md:grid-cols-2 lg:gap-14">
       <div className="md:mx-auto md:w-[70%]">
-        <ProductImage product={{ ...product, image: shownImage }} sizes="(min-width: 768px) 50vw, 100vw" />
+        <ProductZoomImage product={{ ...product, image: shownImage }} />
         {gallery.length > 1 && (
           <div className="mt-3 flex gap-2">
             {gallery.map((image, index) => (
